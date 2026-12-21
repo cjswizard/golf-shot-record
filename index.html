@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-22.2">
+<meta name="app-version" content="2026-12-22.3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -523,8 +523,8 @@ function drawRound(fit,anim){
   if(h.target)pts.push([h.target.lat,h.target.lon]);
   if(fit||lastFitHole!==r.id+':'+r.cur){lastFitHole=r.id+':'+r.cur;
     const me=S.tapMode&&manual?manual:pos;if(me)pts.push([me.lat,me.lon]);
-    /* 기록이 있는 홀만 전체가 보이게 맞추고, 새 홀은 배율을 그대로 둔 채 내 위치로 이동 */
-    if(h.shots.length||h.green)mapR.fit(pts,2);else if(me)mapR.center(me.lat,me.lon);else if(r.center)mapR.center(r.center.lat,r.center.lon)}
+    /* 기록이 있는 홀만 전체가 보이게 맞추고, 새 홀은 배율을 그대로 둔 채 내 위치로 이동 (테스트 모드에서는 지도를 그대로 둠) */
+    if(h.shots.length||h.green)mapR.fit(pts,2);else if(S.tapMode&&mapR._shown){/* 테스트 모드: 지도를 그대로 둠 */}else if(me)mapR.center(me.lat,me.lon);else if(r.center)mapR.center(r.center.lat,r.center.lon);mapR._shown=1}
   drawHole(mapR,layR,h,true,()=>{save();drawRound(false);onPos()},anim);
 }
 function onPos(){
