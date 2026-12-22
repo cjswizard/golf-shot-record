@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.1">
+<meta name="app-version" content="2026-12-23.2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -114,7 +114,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .spot i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--g);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);box-sizing:border-box}
 .spot .pin{position:absolute;left:0;bottom:9px;transform:translateX(-50%);background:var(--g);color:#fff;border:2px solid #fff;border-radius:999px;font:700 12px/1 Pretendard,sans-serif;padding:5px 9px;box-shadow:0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
 .spot.tee i,.spot.tee .pin{background:var(--y);color:var(--g)}
-.dlab.putt{transform:translate(12px,-50%);background:#fff;color:var(--g)}
+.dlab.putt{transform:translate(12px,-50%);background:#fff;color:var(--g);display:inline-flex;align-items:center;gap:5px}
+.pdots{display:inline-flex;gap:3px}.pdots i{width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid var(--g)}
 .replay{position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(15,61,46,.92);color:#fff;border:2px solid #fff;border-radius:999px;min-height:40px;padding:0 14px;font:700 14px Pretendard,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .dlab{position:absolute;left:0;top:0;background:rgba(15,61,46,.92);color:#fff;border-radius:8px;padding:3px 7px;border:1.5px solid rgba(255,255,255,.85);font:700 13px/1.2 Pretendard,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translate(-50%,-50%);display:inline-block}
 .flag{position:absolute;left:-4px;top:-22px;font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
@@ -167,7 +168,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 
 <!-- 라운드 상세 -->
 <style>
-#mapD{height:46vh;min-height:260px;background:#2b3b31;position:relative;overflow:hidden}
+#mapD{height:60vh;min-height:280px;background:#2b3b31;position:relative;overflow:hidden}
+.dmap{position:relative}
+.dbadge{position:absolute;left:8px;top:8px;z-index:6;max-width:calc(100% - 76px);background:rgba(15,61,46,.92);color:#fff;border-radius:12px;padding:6px 10px;font:700 14px/1.3 Pretendard,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.dbadge small{display:block;font-weight:600;opacity:.85;font-size:12px}
+.harr{position:absolute;top:50%;z-index:6;width:48px;height:64px;min-height:0;padding:0;margin-top:-32px;border-radius:14px;background:rgba(15,61,46,.82);color:#fff;border:2px solid rgba(255,255,255,.9);font:800 30px/1 Pretendard,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.harr.l{left:8px}.harr.r{right:8px;top:62%}.harr:disabled{opacity:.25}
+.dpeek{display:block;width:100%;min-height:44px;border-radius:0;background:#fff;color:var(--g);border-bottom:1px solid var(--line);font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -176,8 +183,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 </style>
 <section id="v-detail" class="view">
   <div class="top"><button id="dBack" aria-label="뒤로">←</button><h1 id="dTitle">라운드</h1></div>
-  <div class="body" style="padding:0">
-    <div style="position:relative"><div id="mapD"></div><button class="replay" id="replay" type="button">▶ 샷 다시 보기</button></div>
+  <div class="body" style="padding:0" id="dBody">
+    <div class="dmap"><div id="mapD"></div><div class="dbadge" id="dBadge"></div>
+      <button class="harr l" id="dPrev" type="button" aria-label="이전 홀">‹</button><button class="harr r" id="dNext" type="button" aria-label="다음 홀">›</button>
+      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button></div>
+    <button class="dpeek" id="dPeek" type="button">▼ 아래로 내려 이 홀 기록 보기</button>
     <div class="chips" id="dHoles"></div>
     <div style="padding:14px">
       <div class="card"><b id="dHoleT">홀</b><div class="shotlist" id="dShots"></div></div>
@@ -368,7 +378,7 @@ function matchHole(r,h,pt){
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   if(v==='round'){startGPS();keepAwake();setTimeout(()=>{mapR.relayout();drawRound(true)},50)}else{stopGPS();if(wake){wake.release().catch(()=>{});wake=null}}
   if(v==='home')renderHome();if(v==='hist')renderHist();if(v==='stats')renderStats();if(v==='set')renderSet();
-  if(v==='detail')setTimeout(()=>{mapD.relayout();drawDetail(true,'all')},60);
+  if(v==='detail')setTimeout(()=>{sizeD();mapD.relayout();drawDetail(true,'all')},60);
 }
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('home'));
 
@@ -378,7 +388,7 @@ const FILE_MODE=location.protocol==='file:';
 let KM_OK=false;
 const LL=(a,b)=>new kakao.maps.LatLng(a,b);
 /* 카카오 지도 하나를 감싸는 객체 (지도가 아직 없으면 아무것도 하지 않음) */
-function KMap(id){this.id=id;this.k=null;this.h={click:[],zoom:[]};this.rot=0}
+function KMap(id){this.id=id;this.k=null;this.h={click:[],zoom:[]};this.rot=0;this.zs=1}
 const rotOn=()=>S.rotUp!==false;
 const MT=()=>S.kType==='SKY'?kakao.maps.MapTypeId.HYBRID:kakao.maps.MapTypeId.ROADMAP;
 KMap.prototype={
@@ -399,10 +409,10 @@ KMap.prototype={
     let d0=null,pin=null,wt=0;const ptrs=new Map();
     w.addEventListener('pointerdown',e=>{
       const skip=!!e.target.closest('button,[data-drag]');d0=skip?null:{x:e.clientX,y:e.clientY,t:Date.now()};
-      if(this.rot&&!skip){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const[p,q]=[...ptrs.values()];pin=Math.hypot(p.x-q.x,p.y-q.y)}}
+      if(this.cust()&&!skip){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const[p,q]=[...ptrs.values()];pin=Math.hypot(p.x-q.x,p.y-q.y)}}
     },true);
     w.addEventListener('pointermove',e=>{
-      const p=ptrs.get(e.pointerId);if(!p||!this.rot)return;
+      const p=ptrs.get(e.pointerId);if(!p||!this.cust())return;
       if(ptrs.size===1)this.panScr(e.clientX-p.x,e.clientY-p.y);
       p.x=e.clientX;p.y=e.clientY;
       if(ptrs.size===2&&pin){const[a,b]=[...ptrs.values()],dd=Math.hypot(a.x-b.x,a.y-b.y);if(dd/pin>1.4){this.zoom(-1);pin=dd}else if(dd/pin<.71){this.zoom(1);pin=dd}}
@@ -415,7 +425,7 @@ KMap.prototype={
       if(mv>10||dt>600||multi)return;
       const[la,lo]=this.cl(e.clientX,e.clientY);this.h.click.forEach(f=>f(la,lo));
     },true);
-    w.addEventListener('wheel',e=>{if(!this.rot)return;e.preventDefault();const t=Date.now();if(t-wt<250)return;wt=t;this.zoom(e.deltaY>0?1:-1)},{passive:false,capture:true});
+    w.addEventListener('wheel',e=>{if(!this.cust())return;e.preventDefault();const t=Date.now();if(t-wt<250)return;wt=t;this.zoom(e.deltaY>0?1:-1)},{passive:false,capture:true});
     kakao.maps.event.addListener(k,'zoom_changed',()=>this.h.zoom.forEach(f=>f()));
   },
   btns(){if(!this.ctl)return;const q=a=>this.ctl.querySelector(`[data-a="${a}"]`);
@@ -423,37 +433,45 @@ KMap.prototype={
     const r=q('rot');r.textContent=rotOn()?'그린↑':'북↑';r.classList.toggle('on',rotOn());r.setAttribute('aria-label',rotOn()?'그린이 위로 보기 켜짐 (누르면 북쪽 위로)':'북쪽 위로 보기 (누르면 그린이 위로)');r.setAttribute('aria-pressed',String(rotOn()))},
   /* 돌릴 때는 대각선 길이의 정사각형으로 키워서 모서리가 비지 않게 함 */
   size(){const w=this.w,i=this.inn,W=w.clientWidth,Hh=w.clientHeight;
-    if(this.rot){const D=Math.ceil(Math.hypot(W,Hh))+2;Object.assign(i.style,{width:D+'px',height:D+'px',left:(W-D)/2+'px',top:(Hh-D)/2+'px'})}
+    if(this.rot||this.zs!==1){const D=Math.ceil(Math.hypot(W,Hh))+2;Object.assign(i.style,{width:D+'px',height:D+'px',left:(W-D)/2+'px',top:(Hh-D)/2+'px'})}
     else Object.assign(i.style,{width:W+'px',height:Hh+'px',left:'0px',top:'0px'});
-    i.style.transform=this.rot?`rotate(${this.rot}deg)`:'';i.style.setProperty('--crot',(-this.rot)+'deg');
-    if(this.cp)this.cp.style.display=this.rot?'block':'none'},
+    i.style.transform=this.rot||this.zs!==1?`rotate(${this.rot}deg) scale(${this.zs})`:'';i.style.setProperty('--ctr',`rotate(${-this.rot}deg) scale(${1/this.zs})`);
+    if(this.cp)this.cp.style.display=this.cust()?'block':'none'},
+  cust(){return!!this.rot||this.zs!==1},
   on(t,f){this.h[t].push(f)},
   relayout(){if(!this.k)return;const c=this.k.getCenter();this.size();this.k.relayout();this.k.setCenter(c)},
-  setRot(a){a=Math.round((a||0)*10)/10;if(!this.k||a===this.rot)return;const c=this.k.getCenter();this.rot=a;this.size();this.k.relayout();this.k.setCenter(c);this.k.setDraggable(!a);this.k.setZoomable(!a)},
+  setRot(a){a=Math.round((a||0)*10)/10;if(!this.k||a===this.rot)return;const c=this.k.getCenter();this.rot=a;this.size();this.k.relayout();this.k.setCenter(c);this.free()},
+  free(){const f=!this.rot&&this.zs===1;this.k.setDraggable(f);this.k.setZoomable(f)},
+  setZs(z){z=Math.round(z*100)/100;if(!this.k||z===this.zs)return;const c=this.k.getCenter();this.zs=z;this.size();this.k.relayout();this.k.setCenter(c);this.free()},
   zoom(d){if(this.k)this.k.setLevel(Math.max(1,Math.min(14,this.k.getLevel()+d)))},
-  view(lat,lon,lv){if(!this.k)return;this.k.setLevel(lv);this.k.setCenter(LL(lat,lon))},
+  view(lat,lon,lv){if(!this.k)return;this.setZs(1);this.k.setLevel(lv);this.k.setCenter(LL(lat,lon))},
   /* 화면(돌린 상태) 기준으로 점들이 다 보이게 배율·중심 맞추기 */
-  fit(pts,lv1){
+  fit(pts,lv1,stretch){
     if(!this.k||!pts.length)return;
     if(pts.length===1)return this.view(pts[0][0],pts[0][1],lv1||2);
-    const W=this.w.clientWidth,Hh=this.w.clientHeight;if(!W||!Hh)return;
+    const W=this.w.clientWidth,Hh=this.w.clientHeight;if(!W||!Hh)return;this.setZs(1);
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(p=>{const q=this.scr(p);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
     const f=Math.max((x1-x0)/Math.max(60,W-110),(y1-y0)/Math.max(60,Hh-120),1e-6),c=this.sll((x0+x1)/2,(y0+y1)/2);
-    this.k.setLevel(Math.max(1,Math.min(14,this.k.getLevel()+Math.ceil(Math.log2(f)-1e-9))));this.k.setCenter(LL(c[0],c[1]));
+    const L0=this.k.getLevel(),L=Math.max(1,Math.min(14,L0+Math.ceil(Math.log2(f)-1e-9)));
+    this.k.setLevel(L);this.k.setCenter(LL(c[0],c[1]));
+    /* 카카오는 배율이 2배 단위라, 남는 여백만큼 살짝 더 키워 화면을 채움 */
+    if(stretch)this.setZs(Math.min(1.6,Math.max(1,1/(f*Math.pow(2,L0-L)))));
   },
   px(p){return this.k.getProjection().containerPointFromCoords(LL(p[0],p[1]))},
   ll(x,y){const c=this.k.getProjection().coordsFromContainerPoint(new kakao.maps.Point(x,y));return[c.getLat(),c.getLng()]},
   /* 좌표 → 화면 위치 (돌린 것 반영) */
-  scr(p){const q=this.px(p),W=this.w.clientWidth,Hh=this.w.clientHeight,D=this.inn.offsetWidth,E=this.inn.offsetHeight,x=q.x-D/2,y=q.y-E/2,r=this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return{x:W/2+x*c-y*s,y:Hh/2+x*s+y*c}},
+  scr(p){const q=this.px(p),W=this.w.clientWidth,Hh=this.w.clientHeight,D=this.inn.offsetWidth,E=this.inn.offsetHeight,x=q.x-D/2,y=q.y-E/2,r=this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return{x:W/2+(x*c-y*s)*this.zs,y:Hh/2+(x*s+y*c)*this.zs}},
   /* 화면 위치 → 좌표 */
-  sll(x,y){const W=this.w.clientWidth,Hh=this.w.clientHeight,D=this.inn.offsetWidth,E=this.inn.offsetHeight,dx=x-W/2,dy=y-Hh/2,r=-this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return this.ll(dx*c-dy*s+D/2,dx*s+dy*c+E/2)},
+  sll(x,y){const W=this.w.clientWidth,Hh=this.w.clientHeight,D=this.inn.offsetWidth,E=this.inn.offsetHeight,dx=(x-W/2)/this.zs,dy=(y-Hh/2)/this.zs,r=-this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return this.ll(dx*c-dy*s+D/2,dx*s+dy*c+E/2)},
   cl(cx,cy){const rc=this.w.getBoundingClientRect();return this.sll(cx-rc.left,cy-rc.top)},
-  panScr(dx,dy){const r=-this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r),D=this.inn.offsetWidth,E=this.inn.offsetHeight,p=this.ll(D/2-(dx*c-dy*s),E/2-(dx*s+dy*c));this.k.setCenter(LL(p[0],p[1]))},
+  panScr(dx,dy){dx/=this.zs;dy/=this.zs;const r=-this.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r),D=this.inn.offsetWidth,E=this.inn.offsetHeight,p=this.ll(D/2-(dx*c-dy*s),E/2-(dx*s+dy*c));this.k.setCenter(LL(p[0],p[1]))},
   center(lat,lon){if(this.k)this.k.setCenter(LL(lat,lon))},
   /* 배율은 그대로 두고, 점이 화면 밖이면 그쪽으로만 이동 */
   keepIn(lat,lon){if(!this.k)return;const q=this.scr([lat,lon]),W=this.w.clientWidth,Hh=this.w.clientHeight;if(q.x<30||q.y<30||q.x>W-30||q.y>Hh-30)this.k.panTo(LL(lat,lon))}
 };
-addEventListener('resize',()=>[mapR,mapD].forEach(m=>m.relayout()));
+/* 상세 지도는 첫 화면을 꽉 채우고, 아래 띠만 살짝 보이게 */
+function sizeD(){const b=$('dBody');if(b&&b.clientHeight)$('mapD').style.height=Math.max(280,b.clientHeight-$('dPeek').offsetHeight)+'px'}
+addEventListener('resize',()=>{sizeD();[mapR,mapD].forEach(m=>m.relayout())});
 /* 지도 위에 그린 것들의 묶음 */
 const NOOP={set(){},rm(){},el:document.createElement('div')};
 function Grp(m){this.m=m;this.items=[]}
@@ -462,19 +480,19 @@ Grp.prototype={
   poly(pts,st){
     if(!this.m.k)return NOOP;
     const path=p=>(p.length<2?[p[0],p[0]]:p).map(q=>LL(q[0],q[1]));
-    const o=new kakao.maps.Polyline({map:this.m.k,path:path(pts),strokeWeight:st.w,strokeColor:st.c,strokeOpacity:st.o??1,strokeStyle:st.s||'solid',zIndex:st.z||1});
+    const o=new kakao.maps.Polyline({map:this.m.k,path:path(pts),strokeWeight:st.w/this.m.zs,strokeColor:st.c,strokeOpacity:st.o??1,strokeStyle:st.s||'solid',zIndex:st.z||1});
     this.items.push(o);return{set:p=>o.setPath(path(p)),rm:()=>o.setMap(null)};
   },
   html(lat,lon,html,opt){
     if(!this.m.k)return NOOP;opt=opt||{};
-    const el=document.createElement('div');el.style.cssText='position:relative;width:0;height:0;transform:rotate(var(--crot,0deg));transform-origin:0 0';el.innerHTML=html;
+    const el=document.createElement('div');el.style.cssText='position:relative;width:0;height:0;transform:var(--ctr,none);transform-origin:0 0';el.innerHTML=html;
     const o=new kakao.maps.CustomOverlay({map:this.m.k,position:LL(lat,lon),content:el,xAnchor:0,yAnchor:0,zIndex:opt.z||3,clickable:!!opt.drag});
     this.items.push(o);if(opt.drag)dragify(this.m,o,el,opt.drag);
     return{set:(a,b)=>o.setPosition(LL(a,b)),rm:()=>o.setMap(null),el};
   },
   circle(lat,lon,r,st){
     if(!this.m.k)return;
-    this.items.push(new kakao.maps.Circle({map:this.m.k,center:LL(lat,lon),radius:r,strokeWeight:st.w??1,strokeColor:st.c,strokeOpacity:st.o??1,fillColor:st.f||st.c,fillOpacity:st.fo??0}));
+    this.items.push(new kakao.maps.Circle({map:this.m.k,center:LL(lat,lon),radius:r,strokeWeight:(st.w??1)/this.m.zs,strokeColor:st.c,strokeOpacity:st.o??1,fillColor:st.f||st.c,fillOpacity:st.fo??0}));
   }
 };
 /* 핀을 손가락/마우스로 끌어 위치 고치기 */
@@ -484,7 +502,7 @@ function dragify(m,o,el,done){
     e.preventDefault();e.stopPropagation();m.k.setDraggable(false);
     let last=null;
     const mv=ev=>{last=m.cl(ev.clientX,ev.clientY);o.setPosition(LL(last[0],last[1]))};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);m.k.setDraggable(!m.rot);if(last)done(last[0],last[1])};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);m.free();if(last)done(last[0],last[1])};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);
   });
 }
@@ -515,18 +533,18 @@ function drawHole(m,g,h,editable,onEdit,anim){
     const s=sg.s;
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
-      g.poly([a,b],{w:3,c:'#0b2219',o:.4,s:'shortdot',z:1});
-      const edge=g.poly([a],{w:7,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:3.5,c:i===0?'#ffd23f':'#ffffff',z:3});
-      fly.push({arc,edge,line,a,b,d:sg.d});
+      /* 바닥 선(옅은 회색 실선)은 공과 함께 그려짐 */
+      const gnd=g.poly([a],{w:2,c:'#9aa29e',o:.8,z:1}),edge=g.poly([a],{w:4.5,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:2.5,c:'#ffd23f',z:3});
+      fly.push({arc,gnd,edge,line,a,b,d:sg.d});
     }
     g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
   });
   if(h.green){
     g.html(h.green.lat,h.green.lon,'<div class="flag">⛳</div>',{z:5,drag:editable?(la,lo)=>{h.green.lat=la;h.green.lon=lo;onEdit()}:null});
-    g.html(h.green.lat,h.green.lon,`<span class="dlab putt">퍼팅 ${h.putts}</span>`,{z:5});
+    g.html(h.green.lat,h.green.lon,`<span class="dlab putt">퍼팅 ${h.putts}<span class="pdots">${'<i></i>'.repeat(Math.min(h.putts,6))}</span></span>`,{z:5});
   }
   if(h.target&&!h.green)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});
-  const finish=f=>{f.edge.set(f.arc);f.line.set(f.arc);
+  const finish=f=>{f.gnd.set([f.a,f.b]);f.edge.set(f.arc);f.line.set(f.arc);
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
     g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
@@ -537,9 +555,9 @@ function drawHole(m,g,h,editable,onEdit,anim){
     const step=ts=>{
       if(m._tok!==tok)return;
       const f=todo[k];if(t0===null)t0=ts;
-      const dur=500+Math.min(900,(f.d||100)*3.2),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,1.5),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
+      const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
       f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
-      ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]);
+      const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];f.gnd.set([f.a,gp]);ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
       ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
       if(t<1)return requestAnimationFrame(step);
       finish(f);k++;t0=null;
@@ -786,7 +804,10 @@ function renderDetail(){
   $('dHoles').innerHTML=ks.length?ks.map(k=>`<button data-h="${k}" class="${k===dHole?'on':''}">${k}</button>`).join(''):'<span class="muted">기록된 홀이 없어요</span>';
   const h=r.holes[dHole];
   $('dHoleT').textContent=`${courseLbl(r,dHole)} 코스 ${inCourse(dHole)}번 홀 (${dHole}) · Par ${h?.par||4} · ${hStrokes(h)}타`;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]} ${SIDE[p.side]}측</span>`).join('')}</span><b>${fmt(g.d)}</b></div>`).join('')+`<div><span>퍼팅</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
+  $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
+  $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]} ${SIDE[p.side]}측</span>`).join('')}</span><b>${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   $('dPen').innerHTML=penSummary([r]);
   const t=totals(r);
   $('dSum').innerHTML=`<div><b>${t.s}</b><small>타수</small></div><div><b>${t.n?(t.s-t.par>=0?'+':'')+(t.s-t.par):'-'}</b><small>파 대비</small></div><div><b>${t.p}</b><small>퍼팅</small></div><div><b>${t.n}</b><small>홀</small></div>`;
@@ -800,10 +821,13 @@ function drawDetail(fit,anim){
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon])}
   if(fit){const g=h&&(h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
-    if(pts.length)mapD.fit(pts,2);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
+    if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
   if(h)drawHole(mapD,layD,h,false,null,anim);else layD.clear();
 }
 $('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){dHole=+b.dataset.h;renderDetail()}};
+function dStep(d){const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
+$('dPrev').onclick=()=>dStep(-1);$('dNext').onclick=()=>dStep(1);
+$('dPeek').onclick=()=>$('dHoles').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'});
 $('dBack').onclick=()=>show('hist');
 $('dResume').onclick=()=>{const r=S.rounds.find(x=>x.id===dId);r.done=false;S.activeId=r.id;r.cur=dHole;save();show('round');renderRound()};
 $('dDel').onclick=async()=>{if(!await ask('이 라운드 기록을 삭제할까요? 되돌릴 수 없어요.'))return;S.rounds=S.rounds.filter(x=>x.id!==dId);if(S.activeId===dId)S.activeId=null;save();show('hist')};
@@ -852,6 +876,7 @@ $('wipe').onclick=async()=>{if(await ask('모든 라운드 기록을 지울까�
 
 renderHome();
 initKakao();
+if('serviceWorker' in navigator&&!FILE_MODE)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
