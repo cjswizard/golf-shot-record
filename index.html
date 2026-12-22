@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-22.6">
+<meta name="app-version" content="2026-12-22.7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -493,13 +493,18 @@ const mapR=new KMap('mapR'),mapD=new KMap('mapD');
 const layR=new Grp(mapR),layMe=new Grp(mapR),layD=new Grp(mapD);
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* 3D 느낌의 비행 곡선: 비스듬히 위에서 본 것처럼 옆·위로 솟았다가 떨어지는 포물선 */
+const FA=1,FB=.42,FT=FA/(FA+FB),FN=Math.pow(FT,FA)*Math.pow(1-FT,FB);
+/* 높이 비율 0~1: 시작은 완만, 정점(약 0.7) 뒤 급하강 */
+const FLY=t=>t<=0||t>=1?0:Math.pow(t,FA)*Math.pow(1-t,FB)/FN;
 function arcPts(m,a,b){
   const A=m.scr(a),B=m.scr(b),len=Math.hypot(B.x-A.x,B.y-A.y)||1,hgt=Math.min(len*.24,130),out=[];
   let nx=-(B.y-A.y)/len,ny=(B.x-A.x)/len;
   if(ny>.2||(Math.abs(ny)<=.2&&nx>0)){nx=-nx;ny=-ny}
   nx=nx*.75;ny=ny*.75-.25;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
-  for(let i=0;i<=30;i++){const t=i/30,u=Math.pow(t,.82),o=4*hgt*u*(1-u);out.push(m.sll(A.x+(B.x-A.x)*t+nx*o,A.y+(B.y-A.y)*t+ny*o))}
-  return out;
+  /* 실제 공 궤적: 낮게 뻗어 오르다 70% 지점에서 정점, 끝에서 가파르게 떨어짐 (끝부분은 점을 촘촘히) */
+  const at=t=>{const o=hgt*FLY(t);return m.sll(A.x+(B.x-A.x)*t+nx*o,A.y+(B.y-A.y)*t+ny*o)};
+  out.t=[];for(let i=0;i<=40;i++){const t=1-Math.pow(1-i/40,1.6);out.push(at(t));out.t.push(t)}
+  out.mid=at(.5);return out;
 }
 function drawHole(m,g,h,editable,onEdit,anim){
   g.clear();if(!m.k)return;
@@ -523,7 +528,7 @@ function drawHole(m,g,h,editable,onEdit,anim){
   if(h.target&&!h.green)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});
   const finish=f=>{f.edge.set(f.arc);f.line.set(f.arc);
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
-    g.html(f.arc[15][0],f.arc[15][1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
+    g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
   fly.filter(f=>!todo.includes(f)).forEach(finish);
   if(todo.length){
@@ -532,9 +537,9 @@ function drawHole(m,g,h,editable,onEdit,anim){
     const step=ts=>{
       if(m._tok!==tok)return;
       const f=todo[k];if(t0===null)t0=ts;
-      const dur=500+Math.min(900,(f.d||100)*3.2),t=Math.min(1,(ts-t0)/dur),n=Math.max(1,Math.round(t*30)),sn=Math.sin(Math.PI*t);
+      const dur=500+Math.min(900,(f.d||100)*3.2),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,1.5),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
       f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
-      ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(f.a[0]+(f.b[0]-f.a[0])*t,f.a[1]+(f.b[1]-f.a[1])*t);
+      ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]);
       ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
       if(t<1)return requestAnimationFrame(step);
       finish(f);k++;t0=null;
