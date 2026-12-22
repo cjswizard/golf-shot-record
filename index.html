@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.2">
+<meta name="app-version" content="2026-12-23.3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -65,6 +65,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
   </div>
   <div class="body">
     <div id="fileNote" class="card" style="display:none;border-color:#f0c36d;background:#fff8e6"><b>파일로 직접 열었어요</b><div class="muted">카카오맵은 등록된 https 주소에서만 보여요. Netlify 등에 올린 주소로 열어 주세요.</div></div>
+    <div id="installNote" class="card" style="display:none;border-color:#bcd7c6;background:#f1f8f3"></div>
     <div id="resumeBox"></div>
     <button class="big acc" id="btnStart">라운드 시작 · 골프장 자동 찾기</button>
     <div class="grid">
@@ -90,6 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .mctl{position:absolute;right:8px;top:8px;z-index:6;display:flex;flex-direction:column;gap:6px}
 .mctl button{width:44px;height:40px;min-height:0;padding:0;border-radius:10px;background:#fff;color:var(--g);border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 4px rgba(0,0,0,.3);font:700 18px/1 Pretendard,sans-serif}
 .mctl button.sm{font-size:12px}.mctl button.on{background:var(--g);color:#fff}
+.kshield{position:absolute;inset:0;z-index:5;touch-action:pan-y}
 .kcopy{position:absolute;right:6px;bottom:4px;z-index:6;font:10px sans-serif;color:#333;background:rgba(255,255,255,.75);padding:1px 4px;border-radius:4px;display:none}
 #v-round .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-bottom:1px solid var(--line)}
 #v-round .info div{padding:6px 8px;text-align:center;border-right:1px solid var(--line)}#v-round .info div:last-child{border:0}
@@ -115,7 +117,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .spot .pin{position:absolute;left:0;bottom:9px;transform:translateX(-50%);background:var(--g);color:#fff;border:2px solid #fff;border-radius:999px;font:700 12px/1 Pretendard,sans-serif;padding:5px 9px;box-shadow:0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
 .spot.tee i,.spot.tee .pin{background:var(--y);color:var(--g)}
 .dlab.putt{transform:translate(12px,-50%);background:#fff;color:var(--g);display:inline-flex;align-items:center;gap:5px}
-.pdots{display:inline-flex;gap:3px}.pdots i{width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid var(--g)}
+.pball{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid #0b2219}
+.pstart{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:2px dashed #fff;background:rgba(255,255,255,.25);box-sizing:border-box}
 .replay{position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(15,61,46,.92);color:#fff;border:2px solid #fff;border-radius:999px;min-height:40px;padding:0 14px;font:700 14px Pretendard,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .dlab{position:absolute;left:0;top:0;background:rgba(15,61,46,.92);color:#fff;border-radius:8px;padding:3px 7px;border:1.5px solid rgba(255,255,255,.85);font:700 13px/1.2 Pretendard,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translate(-50%,-50%);display:inline-block}
 .flag{position:absolute;left:-4px;top:-22px;font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
@@ -388,17 +391,20 @@ const FILE_MODE=location.protocol==='file:';
 let KM_OK=false;
 const LL=(a,b)=>new kakao.maps.LatLng(a,b);
 /* 카카오 지도 하나를 감싸는 객체 (지도가 아직 없으면 아무것도 하지 않음) */
-function KMap(id){this.id=id;this.k=null;this.h={click:[],zoom:[]};this.rot=0;this.zs=1}
+function KMap(id,o){this.o=o||{};this.id=id;this.k=null;this.h={click:[],zoom:[]};this.rot=0;this.zs=1}
 const rotOn=()=>S.rotUp!==false;
-const MT=()=>S.kType==='SKY'?kakao.maps.MapTypeId.HYBRID:kakao.maps.MapTypeId.ROADMAP;
+/* 위성은 이름 없는 사진만 (건물·지명 글자 없음) */
+const MT=()=>S.kType==='SKY'?kakao.maps.MapTypeId.SKYVIEW:kakao.maps.MapTypeId.ROADMAP;
 KMap.prototype={
   init(){
     const w=this.w=$(this.id),inn=this.inn=document.createElement('div');inn.className='kin';w.appendChild(inn);this.size();
     const k=this.k=new kakao.maps.Map(inn,{center:LL(37.55,126.98),level:4});k.setMapTypeId(MT());
     /* 지도와 같이 돌지 않도록 버튼은 바깥에 직접 만듦 */
     const c=this.ctl=document.createElement('div');c.className='mctl';
-    c.innerHTML='<button type="button" data-a="in" aria-label="확대">+</button><button type="button" data-a="out" aria-label="축소">−</button><button type="button" data-a="type" class="sm"></button><button type="button" data-a="rot" class="sm"></button>';
-    w.appendChild(c);const cp=this.cp=document.createElement('div');cp.className='kcopy';cp.textContent='ⓒ Kakao';w.appendChild(cp);
+    c.innerHTML=(this.o.fixed?'':'<button type="button" data-a="in" aria-label="확대">+</button><button type="button" data-a="out" aria-label="축소">−</button>')+'<button type="button" data-a="type" class="sm"></button><button type="button" data-a="rot" class="sm"></button>';
+    w.appendChild(c);
+    /* 고정 지도: 위에 투명한 막을 덮어 손가락으로 끌면 지도 대신 화면이 스크롤됨 */
+    if(this.o.fixed){const sh=document.createElement('div');sh.className='kshield';w.appendChild(sh);k.setDraggable(false);k.setZoomable(false)}const cp=this.cp=document.createElement('div');cp.className='kcopy';cp.textContent='ⓒ Kakao';w.appendChild(cp);
     c.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
       if(a==='in')this.zoom(-1);else if(a==='out')this.zoom(1);
       else if(a==='type'){S.kType=S.kType==='SKY'?'MAP':'SKY';save();[mapR,mapD].forEach(m=>{if(m.k){m.k.setMapTypeId(MT());m.btns()}})}
@@ -409,7 +415,7 @@ KMap.prototype={
     let d0=null,pin=null,wt=0;const ptrs=new Map();
     w.addEventListener('pointerdown',e=>{
       const skip=!!e.target.closest('button,[data-drag]');d0=skip?null:{x:e.clientX,y:e.clientY,t:Date.now()};
-      if(this.cust()&&!skip){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const[p,q]=[...ptrs.values()];pin=Math.hypot(p.x-q.x,p.y-q.y)}}
+      if(this.cust()&&!skip&&!this.o.fixed){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const[p,q]=[...ptrs.values()];pin=Math.hypot(p.x-q.x,p.y-q.y)}}
     },true);
     w.addEventListener('pointermove',e=>{
       const p=ptrs.get(e.pointerId);if(!p||!this.cust())return;
@@ -425,7 +431,7 @@ KMap.prototype={
       if(mv>10||dt>600||multi)return;
       const[la,lo]=this.cl(e.clientX,e.clientY);this.h.click.forEach(f=>f(la,lo));
     },true);
-    w.addEventListener('wheel',e=>{if(!this.cust())return;e.preventDefault();const t=Date.now();if(t-wt<250)return;wt=t;this.zoom(e.deltaY>0?1:-1)},{passive:false,capture:true});
+    w.addEventListener('wheel',e=>{if(!this.cust()||this.o.fixed)return;e.preventDefault();const t=Date.now();if(t-wt<250)return;wt=t;this.zoom(e.deltaY>0?1:-1)},{passive:false,capture:true});
     kakao.maps.event.addListener(k,'zoom_changed',()=>this.h.zoom.forEach(f=>f()));
   },
   btns(){if(!this.ctl)return;const q=a=>this.ctl.querySelector(`[data-a="${a}"]`);
@@ -441,7 +447,7 @@ KMap.prototype={
   on(t,f){this.h[t].push(f)},
   relayout(){if(!this.k)return;const c=this.k.getCenter();this.size();this.k.relayout();this.k.setCenter(c)},
   setRot(a){a=Math.round((a||0)*10)/10;if(!this.k||a===this.rot)return;const c=this.k.getCenter();this.rot=a;this.size();this.k.relayout();this.k.setCenter(c);this.free()},
-  free(){const f=!this.rot&&this.zs===1;this.k.setDraggable(f);this.k.setZoomable(f)},
+  free(){const f=!this.rot&&this.zs===1&&!this.o.fixed;this.k.setDraggable(f);this.k.setZoomable(f)},
   setZs(z){z=Math.round(z*100)/100;if(!this.k||z===this.zs)return;const c=this.k.getCenter();this.zs=z;this.size();this.k.relayout();this.k.setCenter(c);this.free()},
   zoom(d){if(this.k)this.k.setLevel(Math.max(1,Math.min(14,this.k.getLevel()+d)))},
   view(lat,lon,lv){if(!this.k)return;this.setZs(1);this.k.setLevel(lv);this.k.setCenter(LL(lat,lon))},
@@ -507,65 +513,92 @@ function dragify(m,o,el,done){
   });
 }
 function showErr(t){const b=$('err');b.textContent=t+'  (눌러서 닫기)';b.style.display='block';b.onclick=()=>b.style.display='none'}
-const mapR=new KMap('mapR'),mapD=new KMap('mapD');
+const mapR=new KMap('mapR'),mapD=new KMap('mapD',{fixed:true});
 const layR=new Grp(mapR),layMe=new Grp(mapR),layD=new Grp(mapD);
 const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* 3D 느낌의 비행 곡선: 비스듬히 위에서 본 것처럼 옆·위로 솟았다가 떨어지는 포물선 */
 const FA=1,FB=.42,FT=FA/(FA+FB),FN=Math.pow(FT,FA)*Math.pow(1-FT,FB);
 /* 높이 비율 0~1: 시작은 완만, 정점(약 0.7) 뒤 급하강 */
 const FLY=t=>t<=0||t>=1?0:Math.pow(t,FA)*Math.pow(1-t,FB)/FN;
+function affine(m){
+  const W=m.w.clientWidth,Hh=m.w.clientHeight,o=m.sll(W/2,Hh/2),X=m.sll(W/2+2000,Hh/2),Y=m.sll(W/2,Hh/2+2000);
+  const ax=(X[0]-o[0])/2000,bx=(X[1]-o[1])/2000,ay=(Y[0]-o[0])/2000,by=(Y[1]-o[1])/2000,det=ax*by-ay*bx;
+  return{ll:(x,y)=>[o[0]+(x-W/2)*ax+(y-Hh/2)*ay,o[1]+(x-W/2)*bx+(y-Hh/2)*by],
+    px:p=>{const u=p[0]-o[0],v=p[1]-o[1];return{x:W/2+(u*by-v*ay)/det,y:Hh/2+(v*ax-u*bx)/det}}};
+}
 function arcPts(m,a,b){
-  const A=m.scr(a),B=m.scr(b),len=Math.hypot(B.x-A.x,B.y-A.y)||1,hgt=Math.min(len*.24,130),out=[];
+  const T=affine(m),A=T.px(a),B=T.px(b),len=Math.hypot(B.x-A.x,B.y-A.y)||1,hgt=Math.min(len*.24,130),out=[];
   let nx=-(B.y-A.y)/len,ny=(B.x-A.x)/len;
   if(ny>.2||(Math.abs(ny)<=.2&&nx>0)){nx=-nx;ny=-ny}
   nx=nx*.75;ny=ny*.75-.25;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
   /* 실제 공 궤적: 낮게 뻗어 오르다 70% 지점에서 정점, 끝에서 가파르게 떨어짐 (끝부분은 점을 촘촘히) */
-  const at=t=>{const o=hgt*FLY(t);return m.sll(A.x+(B.x-A.x)*t+nx*o,A.y+(B.y-A.y)*t+ny*o)};
-  out.t=[];for(let i=0;i<=40;i++){const t=1-Math.pow(1-i/40,1.6);out.push(at(t));out.t.push(t)}
+  const at=t=>{const o=hgt*FLY(t);return T.ll(A.x+(B.x-A.x)*t+nx*o,A.y+(B.y-A.y)*t+ny*o)};
+  out.t=[];for(let i=0;i<=80;i++){const t=1-Math.pow(1-i/80,1.35);out.push(at(t));out.t.push(t)}
   out.mid=at(.5);return out;
 }
-function drawHole(m,g,h,editable,onEdit,anim){
+/* 그린 중앙(홀컵) 추정: 이 홀 그린 위치를 여러 번 배웠으면 그 평균, 아니면 들어온 방향으로 퍼팅 수만큼 조금 더 */
+function cupFor(r,n,h){
+  if(!h||!h.green)return null;const L=r&&learned(r,n);
+  if(L&&L.greens.length>=2){const d=hav(L.green,h.green);if(d>2&&d<35)return L.green}
+  const last=h.shots[h.shots.length-1],dist=[0,2.5,8,12][Math.min(h.putts,3)];
+  if(!last||!dist)return h.green;const dd=hav(last,h.green)||1,k=dist/dd;
+  return{lat:h.green.lat+(h.green.lat-last.lat)*k,lon:h.green.lon+(h.green.lon-last.lon)*k};
+}
+function drawPutts(g,h,cup,editable,onEdit){
+  const n=h.putts,a=[h.green.lat,h.green.lon],c=cup?[cup.lat,cup.lon]:a;
+  const fr=n<=1?[1]:Array.from({length:n},(_,k)=>k===n-1?1:1-.3*Math.pow(.35,k));
+  /* 공이 지나간 선이 겹치지 않게 살짝 옆으로 */
+  const dy=c[0]-a[0],dx=(c[1]-a[1])*Math.cos(a[0]*Math.PI/180),L=Math.hypot(dx,dy)||1,px=-dy/L,py=dx/L,side=.000004;
+  let prev=a;
+  fr.forEach((f,k)=>{const off=k===n-1?0:(k%2?-1:1)*side;
+    const q=[a[0]+(c[0]-a[0])*f+py*off,a[1]+(c[1]-a[1])*f+px*off/Math.cos(a[0]*Math.PI/180)];
+    g.poly([prev,q],{w:4,c:'#0b2219',o:.3,z:2});g.poly([prev,q],{w:2,c:'#ffffff',z:3});
+    g.html(prev[0],prev[1],'<i class="pball"></i>',{z:4});prev=q});
+  g.html(c[0],c[1],'<div class="flag">⛳</div>',{z:5});
+  g.html(c[0],c[1],`<span class="dlab putt">퍼팅 ${n}</span>`,{z:5});
+  if(editable)g.html(a[0],a[1],'<i class="pstart" title="첫 퍼팅 위치"></i>',{z:6,drag:(la,lo)=>{h.green.lat=la;h.green.lon=lo;onEdit()}});
+}
+function drawHole(m,g,h,editable,onEdit,anim,cup){
   g.clear();if(!m.k)return;
   const tok=m._tok=(m._tok||0)+1;
-  m._redraw=()=>drawHole(m,g,h,editable,onEdit,false);
-  const fly=[];
+  m._redraw=()=>drawHole(m,g,h,editable,onEdit,false,cup);
+  const fly=[],rest=[];
   segs(h).forEach((sg,i)=>{
     const s=sg.s;
+    const pin=()=>g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
-      /* 바닥 선(옅은 회색 실선)은 공과 함께 그려짐 */
-      const gnd=g.poly([a],{w:2,c:'#9aa29e',o:.8,z:1}),edge=g.poly([a],{w:4.5,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:2.5,c:'#ffd23f',z:3});
-      fly.push({arc,gnd,edge,line,a,b,d:sg.d});
-    }
-    g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
+      const edge=g.poly([a],{w:4.5,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:2.5,c:'#ffd23f',z:3});
+      fly.push({arc,edge,line,a,b,d:sg.d,pin});
+    }else rest.push(pin);
   });
-  if(h.green){
-    g.html(h.green.lat,h.green.lon,'<div class="flag">⛳</div>',{z:5,drag:editable?(la,lo)=>{h.green.lat=la;h.green.lon=lo;onEdit()}:null});
-    g.html(h.green.lat,h.green.lon,`<span class="dlab putt">퍼팅 ${h.putts}<span class="pdots">${'<i></i>'.repeat(Math.min(h.putts,6))}</span></span>`,{z:5});
-  }
-  if(h.target&&!h.green)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});
-  const finish=f=>{f.gnd.set([f.a,f.b]);f.edge.set(f.arc);f.line.set(f.arc);
+  const greenPart=()=>{
+    if(h.green)drawPutts(g,h,cup,editable,onEdit);
+    else if(h.target)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});
+  };
+  /* 샷 하나가 다 그려지면 → 착지점, 거리, 그 샷의 클럽 이름 */
+  const finish=f=>{f.edge.set(f.arc);f.line.set(f.arc);
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
-    g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
+    g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7});f.pin()};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
   fly.filter(f=>!todo.includes(f)).forEach(finish);
-  if(todo.length){
-    const shadow=g.html(todo[0].a[0],todo[0].a[1],'<i class="bshadow"></i>',{z:8}),ball=g.html(todo[0].a[0],todo[0].a[1],'<i class="ball"></i>',{z:9});
-    let k=0,t0=null;
-    const step=ts=>{
-      if(m._tok!==tok)return;
-      const f=todo[k];if(t0===null)t0=ts;
-      const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
-      f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
-      const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];f.gnd.set([f.a,gp]);ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
-      ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
-      if(t<1)return requestAnimationFrame(step);
-      finish(f);k++;t0=null;
-      if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),180);
-      ball.rm();shadow.rm();
-    };
-    requestAnimationFrame(step);
-  }
+  if(!todo.length){rest.forEach(p=>p());greenPart();return}
+  const tee=g.html(todo[0].a[0],todo[0].a[1],'<i class="land"></i>',{z:4});
+  const shadow=g.html(todo[0].a[0],todo[0].a[1],'<i class="bshadow"></i>',{z:8}),ball=g.html(todo[0].a[0],todo[0].a[1],'<i class="ball"></i>',{z:9});
+  let k=0,t0=null;
+  const step=ts=>{
+    if(m._tok!==tok)return;
+    const f=todo[k];if(t0===null)t0=ts;
+    const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
+    f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
+    const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
+    ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
+    if(t<1)return requestAnimationFrame(step);
+    finish(f);k++;t0=null;
+    if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),350);
+    ball.rm();shadow.rm();tee.rm();rest.forEach(p=>p());greenPart();
+  };
+  requestAnimationFrame(step);
 }
 [mapR,mapD].forEach(m=>m.on('zoom',()=>m._redraw&&m._redraw()));
 $('replay').onclick=()=>drawDetail(false,true);
@@ -582,15 +615,31 @@ function initKakao(){
   document.head.append(s);
 }
 
+/* ---------- 주소창 없이 쓰기 ---------- */
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if($('v-home').classList.contains('on'))renderHome()});
+addEventListener('appinstalled',()=>{instEv=null;toast('설치됐어요. 홈 화면의 골프 샷 맵 아이콘으로 여세요');renderHome()});
+function goFull(){if(STANDALONE||IOS||!document.fullscreenEnabled||document.fullscreenElement)return;try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+function installNote(){
+  const n=$('installNote');if(STANDALONE||FILE_MODE){n.style.display='none';return}
+  n.style.display='block';
+  n.innerHTML=IOS?'<b>주소창 없이 쓰려면</b><div class="muted">사파리 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b> → <b>웹 앱으로 열기</b>를 켠 채 추가하고, 홈 화면의 아이콘으로 여세요.</div>'
+    :`<b>주소창 없이 쓰려면</b><div class="muted">${instEv?'아래 버튼으로 앱을 설치하고 홈 화면 아이콘으로 여세요.':'크롬 메뉴(⋮) → <b>앱 설치</b> (또는 <b>홈 화면에 추가 → 설치</b>) 후 홈 화면 아이콘으로 여세요.'}</div><div class="row">${instEv?'<button class="pri" id="btnInst">앱 설치</button>':''}${document.fullscreenEnabled?'<button id="btnFull">지금 전체 화면</button>':''}</div>`;
+  const bi=$('btnInst');if(bi)bi.onclick=async()=>{const e=instEv;instEv=null;e.prompt();try{await e.userChoice}catch(x){}renderHome()};
+  const bf=$('btnFull');if(bf)bf.onclick=goFull;
+}
+
 /* ---------- 홈 ---------- */
 function renderHome(){
-  $('fileNote').style.display=FILE_MODE?'block':'none';
+  $('fileNote').style.display=FILE_MODE?'block':'none';installNote();
   $('cntRounds').textContent=S.rounds.length;
   const r=active();
   $('resumeBox').innerHTML=r?`<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>${esc(r.course)}</b><div class="muted">진행 중 · ${r.cur}번째 홀 · ${totals(r).s}타</div></div><button class="pri" id="btnResume">이어하기</button></div>`:'';
-  if(r){$('btnResume').onclick=()=>show('round')}
+  if(r){$('btnResume').onclick=()=>{goFull();show('round')}}
 }
 $('btnStart').onclick=async()=>{
+  goFull();
   if(active()&&!await ask('진행 중인 라운드를 마치고 새 라운드를 시작할까요?'))return;
   startRound();
 };
@@ -708,7 +757,7 @@ function drawRound(fit,anim){
     if(h.shots.length||h.green){if(me)pts.push([me.lat,me.lon]);mapR.fit(pts,2)}
     else if(lt){const q=[[lt.lat,lt.lon],[h.target.lat,h.target.lon]];if(me&&hav(me,h.target)<700)q.push([me.lat,me.lon]);mapR.fit(q,2)}
     else if(S.tapMode&&mapR._shown){/* 테스트 모드: 지도를 그대로 둠 */}else if(me)mapR.center(me.lat,me.lon);else if(r.center)mapR.center(r.center.lat,r.center.lon);mapR._shown=1}
-  drawHole(mapR,layR,h,true,()=>{save();drawRound(false);onPos()},anim);
+  drawHole(mapR,layR,h,true,()=>{save();drawRound(false);onPos()},anim,cupFor(r,r.cur,h));
 }
 function onPos(){
   const r=active();if(!r)return;const h=H(r,r.cur);const me=S.tapMode&&manual?manual:pos;
@@ -819,10 +868,10 @@ function renderDetail(){
 }
 function drawDetail(fit,anim){
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
-  const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon])}
+  const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
   if(fit){const g=h&&(h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
     if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
-  if(h)drawHole(mapD,layD,h,false,null,anim);else layD.clear();
+  if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h));else layD.clear();
 }
 $('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){dHole=+b.dataset.h;renderDetail()}};
 function dStep(d){const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
