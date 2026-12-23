@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.4">
+<meta name="app-version" content="2026-12-23.5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -379,7 +379,7 @@ function matchHole(r,h,pt){
 
 /* ---------- 화면 전환 ---------- */
 function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
-  if(v==='round'){startGPS();keepAwake();setTimeout(()=>{mapR.relayout();drawRound(true)},50)}else{stopGPS();if(wake){wake.release().catch(()=>{});wake=null}}
+  if(v==='round'){if(active())renderRound();startGPS();keepAwake();setTimeout(()=>{mapR.relayout();drawRound(true)},50)}else{stopGPS();if(wake){wake.release().catch(()=>{});wake=null}}
   if(v==='home')renderHome();if(v==='hist')renderHist();if(v==='stats')renderStats();if(v==='set')renderSet();
   if(v==='detail')setTimeout(()=>{sizeD();mapD.relayout();drawDetail(true,'all')},60);
 }
