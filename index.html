@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.10">
+<meta name="app-version" content="2026-12-23.11">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -142,8 +142,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
   <div id="mapR"></div>
   <div class="info">
     <div><small>마지막 샷부터</small><b id="iFrom">-</b></div>
-    <div><small>그린까지</small><b id="iGreen">-</b></div>
-    <div><small id="iGpsL">GPS</small><b id="iGps">-</b></div>
+    <div><small>그린까지</small><b id="iGreen">-</b><small id="iGreenH" hidden></small></div>
+    <div><small id="iGpsL">GPS</small><b id="iGps">-</b><small id="iAlt" hidden></small></div>
   </div>
   <div class="pad">
     <div id="clubs"></div>
@@ -230,6 +230,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
       <div class="row"><input id="newClub" placeholder="직접 추가 (예: 52도)" style="flex:1"><button id="addClub">추가</button></div></div>
     <div class="card"><b>OB 벌타 수</b><p class="muted" style="margin:4px 0">OB티(특설티)로 나가 치면 2벌타, 원래 자리에서 다시 치면(다시 친 샷도 기록) 1벌타로 두세요. 해저드는 1벌타예요.</p><div class="row"><select id="obPen"><option value="2">2벌타 (OB티 사용)</option><option value="1">1벌타 (다시 치기)</option></select></div></div>
     <div class="card"><b>거리 단위</b><div class="row"><select id="unit"><option value="m">미터 (m)</option><option value="yd">야드 (yd)</option></select></div></div>
+    <div class="card"><b>높낮이 표시</b><p class="muted" style="margin:4px 0">고도는 샷을 기록할 때 항상 같이 저장돼요. 켜면 현재 고도와 샷별 높이 차이(▲오르막 ▼내리막)가 보이고, 같은 홀의 고도가 3라운드 이상 모이면 그린까지 보정 거리도 나와요. 휴대폰 고도는 10m 넘게 틀릴 수 있으니 참고만 하세요. 비거리 기록은 바뀌지 않아요.</p><div class="row"><label><input type="checkbox" id="showAlt" style="width:22px;height:22px;min-height:0"> 표시</label></div></div>
     <div class="card"><b>지도 탭으로 위치 지정</b><p class="muted" style="margin:4px 0">GPS가 약하거나 집에서 연습할 때, 지도를 탭한 곳을 현재 위치로 씁니다.</p><div class="row"><label><input type="checkbox" id="tapMode" style="width:22px;height:22px;min-height:0"> 사용</label></div></div>
     <div class="card"><b>백업</b><div class="row"><button id="exp">백업 파일 저장</button><label class="muted"><input type="file" id="imp" accept=".json,application/json" style="display:none"><span style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e6ebe7;color:var(--ink);font-weight:600">백업 불러오기</span></label></div></div>
     <div class="card"><button class="dan" id="wipe">모든 기록 지우기</button></div>
@@ -295,6 +296,15 @@ const shotPens=(h,i)=>(h.pens||[]).filter(p=>p.shot===i);
 function hav(a,b){const R=6371008.8,r=Math.PI/180,dA=(b.lat-a.lat)*r,dO=(b.lon-a.lon)*r;const x=Math.sin(dA/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dO/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const fmt=m=>m==null||isNaN(m)?'-':S.unit==='yd'?Math.round(m*1.09361)+'yd':Math.round(m)+'m';
 
+/* ---------- 고도 ----------
+   휴대폰마다 고도 기준이 달라(해수면/타원체) 절대값은 비교하지 않고, 같은 라운드 안의 높이 차이만 씀.
+   al={v:고도 m, a:오차 m, lat, lon(잰 자리)}. 핀을 15m 넘게 옮기면 그 고도는 쓰지 않음 */
+const ALT_MIN=3; /* 보정 거리를 보여 주기 시작하는 라운드 수 */
+const altOf=p=>p&&p.al&&(p.al.a==null||p.al.a<=20)&&hav(p,p.al)<=15?p.al.v:null;
+const rise=(a,b)=>{const x=altOf(a),y=altOf(b);return x==null||y==null?null:y-x};
+const median=a=>{const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const fmtRise=d=>{const v=Math.round(d);return v>0?`▲${v}m`:v<0?`▼${-v}m`:'평지'};
+
 /* ---------- 라운드 구조 ---------- */
 const active=()=>S.rounds.find(r=>r.id===S.activeId);
 /* ---------- 골프장 정보: 기본 내장 + 내 라운드에서 배운 것 ---------- */
@@ -308,9 +318,10 @@ function learnIdx(){
   if(LCv===LV&&LC)return LC;const I={};
   for(const r of S.rounds){if(r.test&&!S.tapMode)continue;const ck=ckey(r.course);if(!ck)continue;
     for(const k in r.holes){const n=+k,h=r.holes[k],sub=courseLbl(r,n),i=inCourse(n);
-      const C=I[ck]=I[ck]||{},U=C[sub]=C[sub]||{},e=U[i]=U[i]||{tees:[],greens:[],par:null,pt:0};
+      const C=I[ck]=I[ck]||{},U=C[sub]=C[sub]||{},e=U[i]=U[i]||{tees:[],greens:[],rises:[],par:null,pt:0};
       if(h.shots[0])e.tees.push({lat:h.shots[0].lat,lon:h.shots[0].lon});
       if(h.green)e.greens.push(h.green);
+      const up=h.green?rise(h.shots[0],h.green):null;if(up!=null)e.rises.push(up);
       if(h.parU&&h.par&&r.date>=e.pt){e.par=h.par;e.pt=r.date}}}
   for(const c in I)for(const u in I[c])for(const i in I[c][u]){const e=I[c][u][i],g=e.greens;
     e.green=g.length?{lat:g.reduce((a,x)=>a+x.lat,0)/g.length,lon:g.reduce((a,x)=>a+x.lon,0)/g.length}:null}
@@ -332,11 +343,12 @@ const inCourse=n=>(n-1)%9+1;
 function totals(r){let s=0,p=0,par=0,n=0;for(const k in r.holes){const h=r.holes[k];if(!played(h))continue;s+=hStrokes(h);p+=h.putts;par+=h.par||4;n++}return{s,p,par,n}}
 
 /* ---------- GPS ---------- */
+const toPos=p=>{const c=p.coords;return{lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:Number.isFinite(c.altitude)?c.altitude:null,altAcc:Number.isFinite(c.altitudeAccuracy)?c.altitudeAccuracy:null,t:Date.now()}};
 let pos=null,manual=null,watchId=null,wake=null;
 function startGPS(){
   if(!navigator.geolocation){$('iGps').textContent='미지원';return}
   if(watchId!=null)return;
-  watchId=navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};onPos()},
+  watchId=navigator.geolocation.watchPosition(p=>{pos=toPos(p);onPos()},
     e=>{$('iGps').textContent=e.code===1?'권한 없음':'오류';if(e.code===1)toast('위치 권한을 허용해 주세요')},
     {enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 }
@@ -346,7 +358,7 @@ function getFix(){
     if(S.tapMode){if(manual){const x=manual;manual=null;return res(x)}return rej(new Error('tap'))}
     if(pos&&Date.now()-pos.t<8000)return res(pos);
     if(!navigator.geolocation)return rej(new Error('GPS 미지원'));
-    navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};res(pos)},rej,{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    navigator.geolocation.getCurrentPosition(p=>{pos=toPos(p);res(pos)},rej,{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   });
 }
 async function keepAwake(){try{if('wakeLock' in navigator&&!wake)wake=await navigator.wakeLock.request('screen');wake&&wake.addEventListener('release',()=>wake=null)}catch(e){}}
@@ -766,6 +778,15 @@ function holeAxis(r,n,h){
   return null;
 }
 
+/* 지금 자리에서 그린까지의 높이 차이: 여러 라운드의 티→그린 중간값 + 이번 라운드에서 티보다 얼마나 올라왔는지 */
+function greenRise(r,h,me){
+  const L=learned(r,r.cur);if(!L||L.rises.length<ALT_MIN)return null;
+  const base=median(L.rises),t=h.shots[0];
+  if(L.tees.some(x=>hav(x,me)<40))return base;
+  const a=me.alt!=null&&(me.altAcc==null||me.altAcc<=20)?me.alt:null,b=altOf(t);
+  return a==null||b==null?null:base+b-a;
+}
+
 /* ---------- 라운드 화면 ---------- */
 function renderRound(){
   const r=active();if(!r)return show('home');
@@ -813,6 +834,9 @@ function onPos(){
   const lastPt=h.green||h.shots[h.shots.length-1];
   $('iFrom').textContent=me&&lastPt?fmt(hav(lastPt,me)):'-';
   $('iGreen').textContent=me&&h.target?fmt(hav(me,h.target)):'-';
+  const gu=S.showAlt&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
+  put('iGreenH',gu==null?'':`${fmtRise(gu)} → 약 ${fmt(hav(me,h.target)+gu)}`);
+  put('iAlt',S.showAlt&&me&&me.alt!=null?`고도 ${Math.round(me.alt)}m${me.altAcc!=null?` ±${Math.round(me.altAcc)}`:''}`:'');
   autoDetect();
 }
 mapR.on('click',(la,lo)=>{if(!S.tapMode)return;manual={lat:la,lon:lo,acc:0,t:Date.now()};toast('위치 지정됨 — 이제 클럽을 누르세요');onPos()});
@@ -826,6 +850,7 @@ $('clubs').onclick=async e=>{
   let p;try{p=await getFix()}catch(err){b.disabled=false;toast(S.tapMode?'먼저 지도에서 공이 있는 자리를 탭하세요':'위치를 가져오지 못했어요. 하늘이 트인 곳에서 다시 눌러 주세요');return}
   b.disabled=false;
   const pt={lat:p.lat,lon:p.lon,acc:Math.round(p.acc||0),t:Date.now()};
+  if(p.alt!=null)pt.al={v:Math.round(p.alt*10)/10,a:p.altAcc==null?null:Math.round(p.altAcc),lat:p.lat,lon:p.lon};
   if(c==='PT'){if(!h.green){h.green=pt;h.log.push('G')}else h.log.push('P');h.putts++;toast(`퍼팅 ${h.putts}개`)}
   else{h.shots.push(Object.assign({club:c},pt));h.log.push('S');if(h.shots.length===1)matchHole(r,h,pt);
     const prev=h.shots[h.shots.length-2];toast(prev?`${cName(c)} 저장 · 직전 샷 ${fmt(hav(prev,pt))}`:`${cName(c)} 티샷 위치 저장`)}
@@ -900,7 +925,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${S.showAlt&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   $('dPen').innerHTML=penSummary([r]);
   const t=totals(r);
   $('dSum').innerHTML=`<div><b>${t.s}</b><small>타수</small></div><div><b>${t.n?(t.s-t.par>=0?'+':'')+(t.s-t.par):'-'}</b><small>파 대비</small></div><div><b>${t.p}</b><small>퍼팅</small></div><div><b>${t.n}</b><small>홀</small></div>`;
@@ -952,10 +977,11 @@ function renderStats(){
 /* ---------- 설정 ---------- */
 function renderSet(){
   $('bag').innerHTML=allClubs().map(([c,n])=>`<label><input type="checkbox" data-c="${esc(c)}" ${S.bag.includes(c)?'checked':''}><span><b>${esc(c)}</b> <span class="muted">${esc(n===c?'':n)}</span></span></label>`).join('');
-  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;$('obPen').value=String(obPen());
+  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;$('showAlt').checked=!!S.showAlt;$('obPen').value=String(obPen());
 }
 $('bag').onchange=e=>{const c=e.target.dataset.c;if(!c)return;const order=allClubs().map(x=>x[0]);
   S.bag=e.target.checked?S.bag.concat(c):S.bag.filter(x=>x!==c);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));save()};
+$('showAlt').onchange=e=>{S.showAlt=e.target.checked;save()};
 $('addClub').onclick=()=>{const v=$('newClub').value.trim().slice(0,8);if(!v)return;if(allClubs().some(c=>c[0]===v))return toast('이미 있는 클럽이에요');
   S.custom=(S.custom||[]).concat(v);S.bag.push(v);const order=allClubs().map(x=>x[0]);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));$('newClub').value='';save();renderSet()};
 $('unit').onchange=e=>{S.unit=e.target.value;save()};
