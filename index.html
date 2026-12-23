@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.12">
+<meta name="app-version" content="2026-12-23.13">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -882,7 +882,7 @@ async function addPen(t){
   buzz();save();renderRound();toast(`${PEN[t]} (${SIDE[side]}측) · ${n}벌타 추가`);
 }
 $('cOB').onclick=()=>addPen('OB');$('cHZ').onclick=()=>addPen('HZ');
-$('cPar').onclick=()=>{const r=active(),h=H(r,r.cur);const v=h.par||4;h.par=v===3?4:v===4?5:3;h.parU=1;save();renderRound();
+$('cPar').onclick=()=>{const r=active(),h=H(r,r.cur);const v=h.par||4;h.par=v===3?4:v===4?5:v===5&&knownPar(r,r.cur)===6?6:3;h.parU=1;save();renderRound();
   if(!/미확인|찾는 중|테스트 라운드/.test(r.course))toast(`${courseLbl(r,r.cur)} ${inCourse(r.cur)}번 홀을 파 ${h.par}로 기억해요`)};
 $('hPrev').onclick=()=>{const r=active();if(r.cur>1){adHold();r.cur--;save();renderRound()}};
 $('hNext').onclick=()=>{const r=active();if(r.cur<27){adHold();r.cur++;save();renderRound();newBlock(r)}};
