@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.9">
+<meta name="app-version" content="2026-12-23.10">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -595,7 +595,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
   const fly=[],rest=[];
   segs(h).forEach((sg,i)=>{
     const s=sg.s;
-    const pin=()=>g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
+    const pin=()=>g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
     const pens=shotPens(h,i),pp=pens.find(p=>p.t==='OB')||pens[0];
     if(pp){
       /* 그린(또는 홀 방향) 쪽에서 좌/우로 20도 비껴, 그 클럽 평균 거리만큼 점선 */
@@ -900,7 +900,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]} ${SIDE[p.side]}측</span>`).join('')}</span><b>${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   $('dPen').innerHTML=penSummary([r]);
   const t=totals(r);
   $('dSum').innerHTML=`<div><b>${t.s}</b><small>타수</small></div><div><b>${t.n?(t.s-t.par>=0?'+':'')+(t.s-t.par):'-'}</b><small>파 대비</small></div><div><b>${t.p}</b><small>퍼팅</small></div><div><b>${t.n}</b><small>홀</small></div>`;
