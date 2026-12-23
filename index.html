@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.11">
+<meta name="app-version" content="2026-12-23.12">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -309,9 +309,15 @@ const fmtRise=d=>{const v=Math.round(d);return v>0?`▲${v}m`:v<0?`▼${-v}m`:'�
 const active=()=>S.rounds.find(r=>r.id===S.activeId);
 /* ---------- 골프장 정보: 기본 내장 + 내 라운드에서 배운 것 ---------- */
 const DEF_SUB=/^(전반|후반|3부)$/;
-const BUILTIN=[{m:/실크밸리/,subs:{'밸리':[5,4,4,5,4,3,4,3,4],'레이크':[4,4,5,3,4,3,5,4,4],'실크':[5,4,3,4,4,5,3,4,4]}}];
+/* 골프장 정보 파일(courses.json): match는 이름에 들어 있는 말(띄어 쓰면 모두 들어 있어야 함), courses는 9홀 코스별 파 (모르면 null) */
+let CLUBDB=[];
+const dbReady=fetch('courses.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{CLUBDB=d.clubs||[];const r=active();if(r){[0,1,2].forEach(b=>applyPars(r,b));save();if($('v-round').classList.contains('on'))renderRound()}}).catch(()=>{});
 const ckey=s=>String(s||'').replace(/\s+/g,'').toLowerCase().replace(/(cc|gc|c\.c\.?|골프클럽|컨트리클럽|골프장|골프앤리조트|골프리조트)$/,'');
-const builtin=c=>BUILTIN.find(b=>b.m.test(String(c||'').replace(/\s+/g,'')));
+const nameKey=c=>String(c||'').replace(/\s+/g,'').toLowerCase();
+/* 여러 개가 맞으면 더 길게(자세히) 맞은 골프장 */
+function builtin(c){const k=nameKey(c);let best=null,bl=0;
+  for(const b of CLUBDB)for(const m of b.match){const w=m.toLowerCase().split(' '),l=w.join('').length;if(l>bl&&w.every(x=>k.includes(x))){best=b;bl=l}}
+  return best}
 /* 저장된 모든 라운드에서 골프장·코스·홀별 티 위치, 그린 위치, 파를 모음 (테스트 라운드는 테스트 모드에서만) */
 let LC=null,LCv=-1;
 function learnIdx(){
@@ -329,9 +335,9 @@ function learnIdx(){
 }
 const learned=(r,n)=>{const C=learnIdx()[ckey(r.course)],U=C&&C[courseLbl(r,n)];return U&&U[inCourse(n)]||null};
 function knownSubs(course){const b=builtin(course),C=learnIdx()[ckey(course)]||{};
-  const a=Object.keys(b?b.subs:{}).concat(Object.keys(C).filter(x=>!DEF_SUB.test(x)));return Array.from(new Set(a))}
+  const a=Object.keys(b?b.courses:{}).concat(Object.keys(C).filter(x=>!DEF_SUB.test(x)));return Array.from(new Set(a))}
 const hasTees=course=>{const C=learnIdx()[ckey(course)];return!!C&&Object.values(C).some(U=>Object.values(U).some(e=>e.tees.length))};
-function knownPar(r,n){const L=learned(r,n);if(L&&L.par)return L.par;const b=builtin(r.course),sub=courseLbl(r,n);return b&&b.subs[sub]?b.subs[sub][inCourse(n)-1]:null}
+function knownPar(r,n){const L=learned(r,n);if(L&&L.par)return L.par;const b=builtin(r.course),sub=courseLbl(r,n);if(!b)return null;const ks=Object.keys(b.courses),a=b.courses[ks.length===1?ks[0]:sub];return a?a[inCourse(n)-1]:null}
 const BK=['front','back','third'];
 function applyPars(r,b){for(let i=1;i<=9;i++){const h=r.holes[b*9+i];if(h&&!h.parU){const p=knownPar(r,b*9+i);if(p)h.par=p}}}
 function H(r,n){return r.holes[n]||(r.holes[n]={par:knownPar(r,n),shots:[],putts:0,pen:0,green:null,target:null,log:[]})}
@@ -725,6 +731,7 @@ async function startRound(){
 }
 /* 코스(밸리·레이크…)를 아는 골프장: 위치를 배운 적이 있으면 자동으로, 아니면 한 번 물어봄 */
 async function afterCourse(r){
+  await Promise.race([dbReady,new Promise(x=>setTimeout(x,4000))]);
   if(r!==active()||r.front)return;
   if(hasTees(r.course)){toast(S.tapMode?'티 위치를 탭하면 코스와 홀을 자동으로 찾아요':'티 근처에 가면 코스와 홀을 자동으로 찾아요');autoDetect();return}
   if(knownSubs(r.course).length>1)await pickSub(r,0);
