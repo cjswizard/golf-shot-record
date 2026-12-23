@@ -14,7 +14,7 @@
 {"region": "인천", "name": "베르힐CC 영종", "match": ["베르힐 영종"], "courses": {"베르힐": [4, 5, 3, 4, 4, 5, 4, 3, 4], "스카이": [4, 3, 5, 4, 4, 3, 4, 5, 4], "오션": [5, 4, 4, 3, 4, 3, 4, 4, 5], "레이크": [4, 5, 4, 3, 5, 4, 3, 4, 4]}, "sources": ["verthillccyj.com"]},
 {"region": "인천", "name": "유니아일랜드", "match": ["유니아일랜드"], "courses": {"OUT": [4, 4, 3, 5, 3, 4, 4, 5, 4], "IN": [5, 4, 4, 3, 4, 5, 4, 3, 4]}, "sources": ["uniisland.com"]},
 {"region": "인천", "name": "강화웰빙CC", "match": ["강화웰빙"], "courses": {"OUT": [5, 4, 3, 5, 5, 3, 4, 3, 4]}, "sources": ["gakorea.com"]},
-{"region": "인천", "name": "송도골프클럽", "match": ["송도골프", "송도gc"], "courses": {"9홀": [4, 3, 4, 3, 4, 4, 3, 4, 3]}, "sources": ["songdogolf.co.kr"]},
+{"region": "인천", "name": "송도골프클럽", "match": ["송도골프", "송도gc"], "courses": {"8홀": [4, 3, 4, 3, 4, 4, 3, 4]}, "sources": ["songdogolf.co.kr"]},
 {"region": "경기", "name": "이천실크밸리GC", "match": ["실크밸리"], "courses": {"밸리": [5, 4, 4, 5, 4, 3, 4, 3, 4], "레이크": [4, 4, 5, 3, 4, 3, 5, 4, 4], "실크": [5, 4, 3, 4, 4, 5, 3, 4, 4]}, "sources": ["silkvalleygc.co.kr"]},
 {"region": "경기", "name": "360도CC", "match": ["360도"], "courses": {"OUT": [4, 4, 5, 3, 4, 4, 3, 5, 4], "IN": [4, 3, 5, 4, 4, 3, 5, 4, 4]}, "sources": ["360cc.co.kr"]},
 {"region": "경기", "name": "88CC", "match": ["88컨트리", "88cc"], "courses": {"동 OUT": [4, 4, 5, 3, 4, 3, 4, 5, 4], "동 IN": [5, 4, 3, 4, 4, 4, 5, 3, 4], "서 OUT": [4, 4, 3, 5, 4, 4, 3, 5, 4], "서 IN": [5, 4, 4, 3, 4, 3, 4, 4, 5]}, "sources": ["88countryclub.co.kr"]},

@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.19">
+<meta name="app-version" content="2026-12-23.20">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -346,6 +346,10 @@ const played=h=>h&&hStrokes(h)>0;
 function segs(h){return h.shots.map((s,i)=>{const nx=h.shots[i+1]||h.green;return{s,to:nx||null,d:nx?hav(s,nx):null}})}
 function courseLbl(r,n){const k=n<=9?'front':n<=18?'back':'third';return r[k]||(n<=9?'전반':n<=18?'후반':'3부')}
 const inCourse=n=>(n-1)%9+1;
+/* 9홀이 안 되는 코스(6홀·8홀): 없는 홀은 건너뛰고 홀 번호를 이어서 셈 */
+function noHole(r,n){if(played(r.holes[n]))return false;const b=builtin(r.course);if(!b)return false;const ks=Object.keys(b.courses),a=b.courses[ks.length===1?ks[0]:courseLbl(r,n)];return!!a&&a.length<inCourse(n)}
+function stepHole(r,d){let n=r.cur+d;while(n>=1&&n<=27&&noHole(r,n))n+=d;return n}
+function holeNo(r,n){let c=0;for(let i=1;i<=n;i++)if(i===n||!noHole(r,i))c++;return c}
 function totals(r){let s=0,p=0,par=0,n=0;for(const k in r.holes){const h=r.holes[k];if(!played(h))continue;s+=hStrokes(h);p+=h.putts;par+=h.par||4;n++}return{s,p,par,n}}
 
 /* ---------- GPS ---------- */
@@ -800,15 +804,15 @@ function renderRound(){
   const n=r.cur,h=H(r,n);
   $('rCourse').textContent=r.course;
   $('rSub').textContent=`${courseLbl(r,n)} 코스 · ${inCourse(n)}번 홀 ✎`;
-  $('hNum').textContent=n;
+  $('hNum').textContent=holeNo(r,n);
   $('cPar').textContent='Par '+(h.par||4);
   const pc=t=>(h.pens||[]).filter(p=>p.t===t).length;
   $('cOB').textContent=pc('OB')?`OB ${pc('OB')}`:'OB';$('cOB').classList.toggle('has',!!pc('OB'));
   $('cHZ').textContent=pc('HZ')?`해저드 ${pc('HZ')}`:'해저드';$('cHZ').classList.toggle('has',!!pc('HZ'));
-  $('cNext').textContent=n>=18&&!r.holes[n+1]?'라운드 종료':'다음 홀 →';
+  const nx=stepHole(r,1);$('cNext').textContent=nx>18&&!r.holes[nx]?'라운드 종료':'다음 홀 →';
   $('clubs').innerHTML=S.bag.map(c=>`<button data-c="${esc(c)}" class="${c==='PT'?'pt':''}"><b>${esc(c==='PT'?(h.putts?'퍼팅 '+h.putts:'퍼터'):c)}</b><span>${esc(c==='PT'?'누를 때마다 +1':cName(c))}</span></button>`).join('');
   const last=Math.max(18,...Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])));
-  let cells='';for(let i=1;i<=last;i++){const x=r.holes[i],s=hStrokes(x),d=x&&played(x)?s-(x.par||4):null;cells+=`<span class="${i===n?'cur':''}">${i}<b class="${d<0?'u':d>0?'o':''}">${played(x)?s:'·'}</b></span>`}
+  let cells='';for(let i=1;i<=last;i++){if(i!==n&&noHole(r,i))continue;const x=r.holes[i],s=hStrokes(x),d=x&&played(x)?s-(x.par||4):null;cells+=`<span class="${i===n?'cur':''}">${holeNo(r,i)}<b class="${d<0?'u':d>0?'o':''}">${played(x)?s:'·'}</b></span>`}
   const t=totals(r);cells+=`<span style="width:auto;padding:2px 8px">합계<b>${t.s}${t.n?` (${t.s-t.par>=0?'+':''}${t.s-t.par})`:''}</b></span>`;
   $('rCard').innerHTML=cells;
   drawRound(false);onPos();
@@ -884,15 +888,15 @@ async function addPen(t){
 $('cOB').onclick=()=>addPen('OB');$('cHZ').onclick=()=>addPen('HZ');
 $('cPar').onclick=()=>{const r=active(),h=H(r,r.cur);const v=h.par||4;h.par=v===3?4:v===4?5:v===5&&knownPar(r,r.cur)===6?6:3;h.parU=1;save();renderRound();
   if(!/미확인|찾는 중|테스트 라운드/.test(r.course))toast(`${courseLbl(r,r.cur)} ${inCourse(r.cur)}번 홀을 파 ${h.par}로 기억해요`)};
-$('hPrev').onclick=()=>{const r=active();if(r.cur>1){adHold();r.cur--;save();renderRound()}};
-$('hNext').onclick=()=>{const r=active();if(r.cur<27){adHold();r.cur++;save();renderRound();newBlock(r)}};
+$('hPrev').onclick=()=>{const r=active();const n=stepHole(r,-1);if(n>=1){adHold();r.cur=n;save();renderRound()}};
+$('hNext').onclick=()=>{const r=active();const n=stepHole(r,1);if(n<=27){adHold();r.cur=n;save();renderRound();newBlock(r)}};
 /* 새 9홀에 들어섰는데 코스 이름이 없으면 물어봄 (위치를 배운 골프장은 자동) */
 function newBlock(r){const b=Math.floor((r.cur-1)/9);if(inCourse(r.cur)===1&&!r[BK[b]]&&!hasTees(r.course)&&knownSubs(r.course).length>1)pickSub(r,b)}
 $('cNext').onclick=async()=>{
   const r=active(),h=H(r,r.cur);
   if(played(h)&&!h.putts&&!await ask('퍼팅 수가 0이에요. 그대로 다음 홀로 갈까요?'))return;
-  if(r.cur>=18&&!r.holes[r.cur+1]){if(await ask('라운드를 종료하고 기록으로 저장할까요? (27홀이면 취소 후 ▶ 를 누르세요)'))finishRound();return}
-  adHold();r.cur++;save();renderRound();newBlock(r);
+  const nx=stepHole(r,1);if(nx>18&&!r.holes[nx]){if(await ask('라운드를 종료하고 기록으로 저장할까요? (27홀이면 취소 후 ▶ 를 누르세요)'))finishRound();return}
+  adHold();r.cur=nx;save();renderRound();newBlock(r);
 };
 function finishRound(){const r=active();r.done=true;S.activeId=null;save();openDetail(r.id)}
 $('rBack').onclick=()=>show('home');
@@ -926,9 +930,9 @@ function renderDetail(){
   const r=S.rounds.find(x=>x.id===dId);if(!r)return show('hist');
   $('dTitle').textContent=r.course;
   const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b);
-  $('dHoles').innerHTML=ks.length?ks.map(k=>`<button data-h="${k}" class="${k===dHole?'on':''}">${k}</button>`).join(''):'<span class="muted">기록된 홀이 없어요</span>';
+  $('dHoles').innerHTML=ks.length?ks.map(k=>`<button data-h="${k}" class="${k===dHole?'on':''}">${holeNo(r,k)}</button>`).join(''):'<span class="muted">기록된 홀이 없어요</span>';
   const h=r.holes[dHole];
-  $('dHoleT').textContent=`${courseLbl(r,dHole)} 코스 ${inCourse(dHole)}번 홀 (${dHole}) · Par ${h?.par||4} · ${hStrokes(h)}타`;
+  $('dHoleT').textContent=`${courseLbl(r,dHole)} 코스 ${inCourse(dHole)}번 홀 (${holeNo(r,dHole)}) · Par ${h?.par||4} · ${hStrokes(h)}타`;
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
@@ -937,7 +941,7 @@ function renderDetail(){
   const t=totals(r);
   $('dSum').innerHTML=`<div><b>${t.s}</b><small>타수</small></div><div><b>${t.n?(t.s-t.par>=0?'+':'')+(t.s-t.par):'-'}</b><small>파 대비</small></div><div><b>${t.p}</b><small>퍼팅</small></div><div><b>${t.n}</b><small>홀</small></div>`;
   let head='<tr><th>홀</th>',par='<tr><th>Par</th>',sc='<tr><th>타수</th>',pt='<tr><th>퍼팅</th>',dr='<tr><th>티샷</th>';
-  ks.forEach(k=>{const x=r.holes[k],d=hStrokes(x)-(x.par||4),g=segs(x)[0];head+=`<th>${k}</th>`;par+=`<td>${x.par||4}</td>`;sc+=`<td class="${d<0?'u':d>0?'o':''}"><b>${hStrokes(x)}</b></td>`;pt+=`<td>${x.putts}</td>`;dr+=`<td>${g&&g.d!=null?fmt(g.d).replace(/[a-z]+$/,''):'-'}</td>`});
+  ks.forEach(k=>{const x=r.holes[k],d=hStrokes(x)-(x.par||4),g=segs(x)[0];head+=`<th>${holeNo(r,k)}</th>`;par+=`<td>${x.par||4}</td>`;sc+=`<td class="${d<0?'u':d>0?'o':''}"><b>${hStrokes(x)}</b></td>`;pt+=`<td>${x.putts}</td>`;dr+=`<td>${g&&g.d!=null?fmt(g.d).replace(/[a-z]+$/,''):'-'}</td>`});
   $('dCard').innerHTML=ks.length?head+'</tr>'+par+'</tr>'+sc+'</tr>'+pt+'</tr>'+dr+'</tr>':'';
   $('dResume').textContent=r.id===S.activeId?'이어서 기록':'다시 열어 수정';
   if($('v-detail').classList.contains('on'))drawDetail(true,'all');
