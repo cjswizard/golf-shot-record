@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.3">
+<meta name="app-version" content="2026-12-23.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -394,7 +394,10 @@ const LL=(a,b)=>new kakao.maps.LatLng(a,b);
 function KMap(id,o){this.o=o||{};this.id=id;this.k=null;this.h={click:[],zoom:[]};this.rot=0;this.zs=1}
 const rotOn=()=>S.rotUp!==false;
 /* 위성은 이름 없는 사진만 (건물·지명 글자 없음) */
-const MT=()=>S.kType==='SKY'?kakao.maps.MapTypeId.SKYVIEW:kakao.maps.MapTypeId.ROADMAP;
+/* 기본은 위성 지도 (한 번은 기존 저장값도 위성으로 바꿈) */
+if(!S.sky1){S.kType='SKY';S.sky1=1;save()}
+const isSky=()=>S.kType!=='MAP';
+const MT=()=>isSky()?kakao.maps.MapTypeId.SKYVIEW:kakao.maps.MapTypeId.ROADMAP;
 KMap.prototype={
   init(){
     const w=this.w=$(this.id),inn=this.inn=document.createElement('div');inn.className='kin';w.appendChild(inn);this.size();
@@ -407,7 +410,7 @@ KMap.prototype={
     if(this.o.fixed){const sh=document.createElement('div');sh.className='kshield';w.appendChild(sh);k.setDraggable(false);k.setZoomable(false)}const cp=this.cp=document.createElement('div');cp.className='kcopy';cp.textContent='ⓒ Kakao';w.appendChild(cp);
     c.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
       if(a==='in')this.zoom(-1);else if(a==='out')this.zoom(1);
-      else if(a==='type'){S.kType=S.kType==='SKY'?'MAP':'SKY';save();[mapR,mapD].forEach(m=>{if(m.k){m.k.setMapTypeId(MT());m.btns()}})}
+      else if(a==='type'){S.kType=isSky()?'MAP':'SKY';save();[mapR,mapD].forEach(m=>{if(m.k){m.k.setMapTypeId(MT());m.btns()}})}
       else if(a==='rot'){S.rotUp=!rotOn();save();toast(rotOn()?'그린이 위쪽에 오도록 지도를 돌려요':'북쪽이 위로 오게 지도를 고정해요');[mapR,mapD].forEach(m=>m.btns());
         if($('v-round').classList.contains('on')){mapR._rk=null;drawRound(true)}if($('v-detail').classList.contains('on'))drawDetail(true,false)}};
     this.btns();
@@ -435,7 +438,7 @@ KMap.prototype={
     kakao.maps.event.addListener(k,'zoom_changed',()=>this.h.zoom.forEach(f=>f()));
   },
   btns(){if(!this.ctl)return;const q=a=>this.ctl.querySelector(`[data-a="${a}"]`);
-    q('type').textContent=S.kType==='SKY'?'지도':'위성';q('type').setAttribute('aria-label',S.kType==='SKY'?'일반 지도로 보기':'위성 지도로 보기');
+    q('type').textContent=isSky()?'지도':'위성';q('type').setAttribute('aria-label',isSky()?'일반 지도로 보기':'위성 지도로 보기');
     const r=q('rot');r.textContent=rotOn()?'그린↑':'북↑';r.classList.toggle('on',rotOn());r.setAttribute('aria-label',rotOn()?'그린이 위로 보기 켜짐 (누르면 북쪽 위로)':'북쪽 위로 보기 (누르면 그린이 위로)');r.setAttribute('aria-pressed',String(rotOn()))},
   /* 돌릴 때는 대각선 길이의 정사각형으로 키워서 모서리가 비지 않게 함 */
   size(){const w=this.w,i=this.inn,W=w.clientWidth,Hh=w.clientHeight;
@@ -566,6 +569,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
   segs(h).forEach((sg,i)=>{
     const s=sg.s;
     const pin=()=>g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
+    if(sg.to&&shotPens(h,i).some(p=>p.t==='OB'&&p.n>=2)){fly.push({skip:1,pin});return}
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
       const edge=g.poly([a],{w:4.5,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:2.5,c:'#ffd23f',z:3});
@@ -577,26 +581,30 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
     else if(h.target)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});
   };
   /* 샷 하나가 다 그려지면 → 착지점, 거리, 그 샷의 클럽 이름 */
-  const finish=f=>{f.edge.set(f.arc);f.line.set(f.arc);
+  const pinOf=f=>{if(!f.pinned){f.pinned=1;f.pin()}};
+  const finish=f=>{pinOf(f);if(f.skip)return;f.edge.set(f.arc);f.line.set(f.arc);
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
-    g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7});f.pin()};
+    g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
   fly.filter(f=>!todo.includes(f)).forEach(finish);
   if(!todo.length){rest.forEach(p=>p());greenPart();return}
-  const tee=g.html(todo[0].a[0],todo[0].a[1],'<i class="land"></i>',{z:4});
-  const shadow=g.html(todo[0].a[0],todo[0].a[1],'<i class="bshadow"></i>',{z:8}),ball=g.html(todo[0].a[0],todo[0].a[1],'<i class="ball"></i>',{z:9});
+  const f0=todo.find(f=>!f.skip)||{a:[0,0]};
+  const shadow=g.html(f0.a[0],f0.a[1],'<i class="bshadow"></i>',{z:8}),ball=g.html(f0.a[0],f0.a[1],'<i class="ball"></i>',{z:9});
+  ball.el.style.visibility=shadow.el.style.visibility='hidden';
   let k=0,t0=null;
+  const next=()=>{k++;t0=null;if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),350);ball.rm();shadow.rm();rest.forEach(p=>p());greenPart()};
   const step=ts=>{
     if(m._tok!==tok)return;
-    const f=todo[k];if(t0===null)t0=ts;
+    const f=todo[k];
+    /* 클럽 이름을 먼저 보여 주고, 잠깐 뒤 공이 날아감 */
+    if(!f.pinned){pinOf(f);if(f.skip)return setTimeout(next,450);ball.set(f.a[0],f.a[1]);shadow.set(f.a[0],f.a[1]);ball.el.style.visibility=shadow.el.style.visibility='';return setTimeout(()=>requestAnimationFrame(step),350)}
+    if(t0===null)t0=ts;
     const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
     f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
     const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
     ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
     if(t<1)return requestAnimationFrame(step);
-    finish(f);k++;t0=null;
-    if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),350);
-    ball.rm();shadow.rm();tee.rm();rest.forEach(p=>p());greenPart();
+    finish(f);next();
   };
   requestAnimationFrame(step);
 }
