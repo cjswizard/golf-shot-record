@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.6">
+<meta name="app-version" content="2026-12-23.7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -120,6 +120,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .pball{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid #0b2219}
 .pstart{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:2px dashed #fff;background:rgba(255,255,255,.25);box-sizing:border-box}
 .replay{position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(15,61,46,.92);color:#fff;border:2px solid #fff;border-radius:999px;min-height:40px;padding:0 14px;font:700 14px Pretendard,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.dlab.pen{background:rgba(160,28,18,.92)}
+.penx{position:absolute;left:-9px;top:-11px;width:18px;height:18px;color:#ff4d3a;font:900 18px/18px sans-serif;text-align:center;text-shadow:0 0 3px #000,0 0 2px #000}
 .dlab{position:absolute;left:0;top:0;background:rgba(15,61,46,.92);color:#fff;border-radius:8px;padding:3px 7px;border:1.5px solid rgba(255,255,255,.85);font:700 13px/1.2 Pretendard,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translate(-50%,-50%);display:inline-block}
 .flag{position:absolute;left:-4px;top:-22px;font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .me{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 2px rgba(42,111,219,.4)}
@@ -275,6 +277,17 @@ function choose(msg,opts){return new Promise(res=>{
   ch.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;d.classList.remove('on');ch.style.display='none';$('dlgStd').style.display='flex';ch.onclick=null;res(i<0?null:opts[i].value)};
 })}
 const PEN={OB:'OB',HZ:'해저드'},SIDE={L:'좌',R:'우'};
+/* 클럽 평균 거리 (벌타 없는 샷만). 기록이 없으면 보통 거리 */
+const DEF_D={DR:210,'3W':190,'5W':175,'7W':165,'3U':175,'4U':168,'5U':160,'3I':170,'4I':162,'5I':155,'6I':145,'7I':135,'8I':125,'9I':115,PW:105,GW:95,AW:85,SW:75,LW:60};
+let AVv=-1,AVc={};
+function clubAvg(c){
+  if(AVv!==LV){const by={};
+    for(const r of S.rounds){if(r.test&&!S.tapMode)continue;for(const k in r.holes){const hh=r.holes[k];segs(hh).forEach((g,i)=>{if(g.d!=null&&g.s.club!=='PT'&&!shotPens(hh,i).length)(by[g.s.club]=by[g.s.club]||[]).push(g.d)})}}
+    AVc={};for(const k in by)AVc[k]=by[k].reduce((a,b)=>a+b,0)/by[k].length;AVv=LV}
+  return AVc[c]||DEF_D[c]||150;
+}
+/* 한 점에서 방위(도)·거리(m)만큼 간 곳 */
+const dest=(p,brg,d)=>{const r=brg*Math.PI/180;return{lat:p.lat+d*Math.cos(r)/111320,lon:p.lon+d*Math.sin(r)/(111320*Math.cos(p.lat*Math.PI/180))}};
 const obPen=()=>S.obPen||2;
 const shotPens=(h,i)=>(h.pens||[]).filter(p=>p.shot===i);
 
@@ -500,17 +513,18 @@ Grp.prototype={
     return{set:(a,b)=>o.setPosition(LL(a,b)),rm:()=>o.setMap(null),el};
   },
   /* 궤적: 지도 선(점 이음) 대신 SVG 경로 하나로 그림 → 부드럽고 끊김 없음 */
-  curve(a,arc){
+  curve(a,arc,dash){
     if(!this.m.k)return NOOP;const m=this.m,r=-m.rot*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),z=m.zs,s0=arc.s[0];
     const P=arc.s.map(q=>{const dx=(q.x-s0.x)/z,dy=(q.y-s0.y)/z;return[dx*c-dy*sn,dx*sn+dy*c]});
     const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    const L=cum[cum.length-1]||1,d='M'+P.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L');
+    const L=cum[cum.length-1]||1,dOf=n=>'M'+P.slice(0,n+1).map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L'),d=dOf(P.length),da=dash?` stroke-dasharray="${7/z} ${6/z}"`:'';
     const el=document.createElement('div');el.style.cssText='position:relative;width:0;height:0;pointer-events:none';
-    el.innerHTML=`<svg style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none" width="1" height="1"><path d="${d}" fill="none" stroke="#0b2219" stroke-opacity=".35" stroke-width="${4.5/z}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#ffd23f" stroke-width="${2.5/z}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    el.innerHTML=`<svg style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none" width="1" height="1"><path d="${d}" fill="none" stroke="#0b2219" stroke-opacity=".35" stroke-width="${4.5/z}" stroke-linecap="round" stroke-linejoin="round"${da}/><path d="${d}" fill="none" stroke="#ffd23f" stroke-width="${2.5/z}" stroke-linecap="round" stroke-linejoin="round"${da}/></svg>`;
     const ps=[...el.querySelectorAll('path')];
     const o=new kakao.maps.CustomOverlay({map:m.k,position:LL(arc[0][0],arc[0][1]),content:el,xAnchor:0,yAnchor:0,zIndex:2});this.items.push(o);
-    const upto=n=>ps.forEach(p=>{p.style.strokeDasharray=L+' '+L;p.style.strokeDashoffset=String(L-cum[Math.min(n,cum.length-1)])});
-    return{upto,full:()=>ps.forEach(p=>{p.style.strokeDasharray='';p.style.strokeDashoffset=''}),rm:()=>o.setMap(null)};
+    const upto=dash?n=>ps.forEach(p=>p.setAttribute('d',dOf(n))):n=>ps.forEach(p=>{p.style.strokeDasharray=L+' '+L;p.style.strokeDashoffset=String(L-cum[Math.min(n,cum.length-1)])});
+    const full=dash?()=>ps.forEach(p=>p.setAttribute('d',d)):()=>ps.forEach(p=>{p.style.strokeDasharray='';p.style.strokeDashoffset=''});
+    return{upto,full,rm:()=>o.setMap(null)};
   },
   circle(lat,lon,r,st){
     if(!this.m.k)return;
@@ -582,7 +596,15 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
   segs(h).forEach((sg,i)=>{
     const s=sg.s;
     const pin=()=>g.html(s.lat,s.lon,`<div class="spot ${i===0?'tee':''}"><i></i><div class="pin">${esc(cName(s.club))}${shotPens(h,i).map(p=>`<em>${PEN[p.t]} ${SIDE[p.side]}</em>`).join('')}</div></div>`,{z:6,drag:editable?(la,lo)=>{s.lat=la;s.lon=lo;onEdit()}:null});
-    if(sg.to&&shotPens(h,i).some(p=>p.t==='OB'&&p.n>=2)){fly.push({skip:1,pin});return}
+    const pens=shotPens(h,i),pp=pens.find(p=>p.t==='OB')||pens[0];
+    if(pp){
+      /* 그린(또는 홀 방향) 쪽에서 좌/우로 20도 비껴, 그 클럽 평균 거리만큼 점선 */
+      const later=h.shots.slice(i+1).reduce((f,x)=>!f||hav(s,x)>hav(s,f)?x:f,null);
+      const aim=[cup,h.green,h.target,later].find(x=>x&&hav(s,x)>15);
+      const D=clubAvg(s.club),brg=(aim?bearing(s,aim):-m.rot)+(pp.side==='L'?-20:20),e=dest(s,brg,D);
+      const a=[s.lat,s.lon],b=[e.lat,e.lon];
+      fly.push({arc:arcPts(m,a,b),a,b,d:D,pin,cv:null,pen:pp});return;
+    }
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
       fly.push({arc,a,b,d:sg.d,pin,cv:null});
@@ -594,7 +616,9 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
   };
   /* 샷 하나가 다 그려지면 → 착지점, 거리, 그 샷의 클럽 이름 */
   const pinOf=f=>{if(!f.pinned){f.pinned=1;f.pin()}};
-  const finish=f=>{pinOf(f);if(f.skip)return;if(!f.cv)f.cv=g.curve(f.a,f.arc);f.cv.full();
+  const finish=f=>{pinOf(f);if(f.skip)return;if(!f.cv)f.cv=g.curve(f.a,f.arc,!!f.pen);f.cv.full();
+    if(f.pen){g.html(f.b[0],f.b[1],'<i class="penx">✕</i>',{z:5});
+      g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab pen">${PEN[f.pen.t]} ${SIDE[f.pen.side]} · 평균 ${esc(fmt(f.d))}</span>`,{z:7});return}
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
     g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
@@ -612,7 +636,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
     if(!f.pinned){pinOf(f);if(f.skip)return setTimeout(next,450);ball.set(f.a[0],f.a[1]);shadow.set(f.a[0],f.a[1]);ball.el.style.visibility=shadow.el.style.visibility='';return setTimeout(()=>requestAnimationFrame(step),350)}
     if(t0===null)t0=ts;
     const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
-    if(!f.cv)f.cv=g.curve(f.a,f.arc);f.cv.upto(n);
+    if(!f.cv)f.cv=g.curve(f.a,f.arc,!!f.pen);f.cv.upto(n);
     const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
     ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
     if(t<1)return requestAnimationFrame(step);
