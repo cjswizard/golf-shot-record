@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.5">
+<meta name="app-version" content="2026-12-23.6">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -499,6 +499,19 @@ Grp.prototype={
     this.items.push(o);if(opt.drag)dragify(this.m,o,el,opt.drag);
     return{set:(a,b)=>o.setPosition(LL(a,b)),rm:()=>o.setMap(null),el};
   },
+  /* 궤적: 지도 선(점 이음) 대신 SVG 경로 하나로 그림 → 부드럽고 끊김 없음 */
+  curve(a,arc){
+    if(!this.m.k)return NOOP;const m=this.m,r=-m.rot*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),z=m.zs,s0=arc.s[0];
+    const P=arc.s.map(q=>{const dx=(q.x-s0.x)/z,dy=(q.y-s0.y)/z;return[dx*c-dy*sn,dx*sn+dy*c]});
+    const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    const L=cum[cum.length-1]||1,d='M'+P.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L');
+    const el=document.createElement('div');el.style.cssText='position:relative;width:0;height:0;pointer-events:none';
+    el.innerHTML=`<svg style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none" width="1" height="1"><path d="${d}" fill="none" stroke="#0b2219" stroke-opacity=".35" stroke-width="${4.5/z}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#ffd23f" stroke-width="${2.5/z}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const ps=[...el.querySelectorAll('path')];
+    const o=new kakao.maps.CustomOverlay({map:m.k,position:LL(arc[0][0],arc[0][1]),content:el,xAnchor:0,yAnchor:0,zIndex:2});this.items.push(o);
+    const upto=n=>ps.forEach(p=>{p.style.strokeDasharray=L+' '+L;p.style.strokeDashoffset=String(L-cum[Math.min(n,cum.length-1)])});
+    return{upto,full:()=>ps.forEach(p=>{p.style.strokeDasharray='';p.style.strokeDashoffset=''}),rm:()=>o.setMap(null)};
+  },
   circle(lat,lon,r,st){
     if(!this.m.k)return;
     this.items.push(new kakao.maps.Circle({map:this.m.k,center:LL(lat,lon),radius:r,strokeWeight:(st.w??1)/this.m.zs,strokeColor:st.c,strokeOpacity:st.o??1,fillColor:st.f||st.c,fillOpacity:st.fo??0}));
@@ -535,8 +548,8 @@ function arcPts(m,a,b){
   if(ny>.2||(Math.abs(ny)<=.2&&nx>0)){nx=-nx;ny=-ny}
   nx=nx*.75;ny=ny*.75-.25;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
   /* 실제 공 궤적: 낮게 뻗어 오르다 70% 지점에서 정점, 끝에서 가파르게 떨어짐 (끝부분은 점을 촘촘히) */
-  const at=t=>{const o=hgt*FLY(t);return T.ll(A.x+(B.x-A.x)*t+nx*o,A.y+(B.y-A.y)*t+ny*o)};
-  out.t=[];for(let i=0;i<=80;i++){const t=1-Math.pow(1-i/80,1.35);out.push(at(t));out.t.push(t)}
+  const sp=t=>{const o=hgt*FLY(t);return{x:A.x+(B.x-A.x)*t+nx*o,y:A.y+(B.y-A.y)*t+ny*o}},at=t=>{const q=sp(t);return T.ll(q.x,q.y)};
+  out.t=[];out.s=[];for(let i=0;i<=120;i++){const t=1-Math.pow(1-i/120,1.35),q=sp(t);out.s.push(q);out.push(T.ll(q.x,q.y));out.t.push(t)}
   out.mid=at(.5);return out;
 }
 /* 그린 중앙(홀컵) 추정: 이 홀 그린 위치를 여러 번 배웠으면 그 평균, 아니면 들어온 방향으로 퍼팅 수만큼 조금 더 */
@@ -572,8 +585,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
     if(sg.to&&shotPens(h,i).some(p=>p.t==='OB'&&p.n>=2)){fly.push({skip:1,pin});return}
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
-      const edge=g.poly([a],{w:4.5,c:'#0b2219',o:.35,z:2}),line=g.poly([a],{w:2.5,c:'#ffd23f',z:3});
-      fly.push({arc,edge,line,a,b,d:sg.d,pin});
+      fly.push({arc,a,b,d:sg.d,pin,cv:null});
     }else rest.push(pin);
   });
   const greenPart=()=>{
@@ -582,7 +594,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
   };
   /* 샷 하나가 다 그려지면 → 착지점, 거리, 그 샷의 클럽 이름 */
   const pinOf=f=>{if(!f.pinned){f.pinned=1;f.pin()}};
-  const finish=f=>{pinOf(f);if(f.skip)return;f.edge.set(f.arc);f.line.set(f.arc);
+  const finish=f=>{pinOf(f);if(f.skip)return;if(!f.cv)f.cv=g.curve(f.a,f.arc);f.cv.full();
     g.html(f.b[0],f.b[1],'<i class="land"></i>',{z:4});
     g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
@@ -600,7 +612,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
     if(!f.pinned){pinOf(f);if(f.skip)return setTimeout(next,450);ball.set(f.a[0],f.a[1]);shadow.set(f.a[0],f.a[1]);ball.el.style.visibility=shadow.el.style.visibility='';return setTimeout(()=>requestAnimationFrame(step),350)}
     if(t0===null)t0=ts;
     const dur=700+Math.min(1400,(f.d||100)*4.5),t=Math.min(1,(ts-t0)/dur),q=1-Math.pow(1-t,2.4),n=Math.max(1,f.arc.t.findIndex(x=>x>=q-1e-9)),sn=FLY(f.arc.t[n]);
-    f.edge.set(f.arc.slice(0,n+1));f.line.set(f.arc.slice(0,n+1));
+    if(!f.cv)f.cv=g.curve(f.a,f.arc);f.cv.upto(n);
     const gp=[f.a[0]+(f.b[0]-f.a[0])*f.arc.t[n],f.a[1]+(f.b[1]-f.a[1])*f.arc.t[n]];ball.set(f.arc[n][0],f.arc[n][1]);shadow.set(gp[0],gp[1]);
     ball.el.firstChild.style.transform=`scale(${1+.5*sn})`;shadow.el.firstChild.style.opacity=String(1-.55*sn);
     if(t<1)return requestAnimationFrame(step);
