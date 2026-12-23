@@ -11,7 +11,7 @@
 {"region": "인천", "name": "잭니클라우스GC코리아", "match": ["잭니클라우스"], "courses": {"OUT": [4, 4, 5, 4, 3, 4, 5, 3, 4], "IN": [4, 4, 4, 3, 4, 5, 4, 3, 5]}, "sources": ["golfpass.com"]},
 {"region": "인천", "name": "골프존카운티 송도", "match": ["골프존카운티 송도", "오렌지듄스"], "courses": {"EAST": [4, 3, 5, 4, 4, 3, 4, 4, 5], "WEST": [4, 4, 5, 3, 4, 4, 4, 3, 4]}, "sources": ["golfpass.com", "hole19golf.com"]},
 {"region": "인천", "name": "오렌지듄스영종GC", "match": ["오렌지듄스 영종"], "courses": {"EAST": [4, 4, 3, 5, 3, 4, 5, 4, 4], "WEST": [4, 4, 3, 4, 4, 3, 5, 4, 5]}, "sources": ["hole19golf.com"]},
-{"region": "인천", "name": "베르힐CC 영종", "match": ["베르힐 영종"], "courses": {"베르힐": null, "스카이": null, "오션": [5, 4, 4, 3, 4, 3, 4, 4, 5], "레이크": [4, 5, 4, 3, 5, 4, 3, 4, 4]}, "sources": ["hole19golf.com"]},
+{"region": "인천", "name": "베르힐CC 영종", "match": ["베르힐 영종"], "courses": {"베르힐": [4, 5, 3, 4, 4, 5, 4, 3, 4], "스카이": [4, 3, 5, 4, 4, 3, 4, 5, 4], "오션": [5, 4, 4, 3, 4, 3, 4, 4, 5], "레이크": [4, 5, 4, 3, 5, 4, 3, 4, 4]}, "sources": ["verthillccyj.com"]},
 {"region": "인천", "name": "유니아일랜드", "match": ["유니아일랜드"], "courses": {"OUT": [4, 4, 3, 5, 3, 4, 4, 5, 4], "IN": [5, 4, 4, 3, 4, 5, 4, 3, 4]}, "sources": ["hole19golf.com"]},
 {"region": "인천", "name": "강화웰빙CC", "match": ["강화웰빙"], "courses": {"OUT": [5, 4, 3, 5, 5, 3, 4, 3, 4]}, "sources": ["gakorea.com"]},
 {"region": "경기", "name": "이천실크밸리GC", "match": ["실크밸리"], "courses": {"밸리": [5, 4, 4, 5, 4, 3, 4, 3, 4], "레이크": [4, 4, 5, 3, 4, 3, 5, 4, 4], "실크": [5, 4, 3, 4, 4, 5, 3, 4, 4]}, "sources": ["silkvalleygc.co.kr"]},
