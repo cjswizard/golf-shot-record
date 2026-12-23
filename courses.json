@@ -284,11 +284,10 @@
 {"region": "강원", "name": "알프스대영CC", "match": ["알프스대영"], "courses": {"OUT(블루)": [4, 4, 4, 3, 5, 3, 4, 4, 5], "IN(코스모스)": [4, 4, 3, 5, 4, 3, 4, 4, 5]}, "sources": ["alpsdy.com"]},
 {"region": "강원", "name": "올데이옥스필드CC", "match": ["옥스필드"], "courses": {"옥스": [4, 5, 3, 4, 4, 5, 4, 3, 4], "필드": [4, 4, 3, 5, 4, 4, 3, 4, 5]}, "sources": ["alldaygolf.co.kr", "grassy.golf"]},
 {"region": "강원", "name": "웰리힐리CC", "match": ["웰리힐리"], "courses": {"남OUT": [4, 4, 3, 5, 4, 3, 4, 6, 5], "남IN": [4, 3, 4, 5, 4, 4, 5, 3, 5], "북OUT": [4, 4, 3, 5, 4, 4, 4, 3, 5], "북IN": [4, 4, 4, 5, 3, 5, 3, 4, 4]}, "sources": ["wellihillipark.com", "hole19golf.com", "9manual.com"]},
-{"region": "강원", "name": "블루마운틴CC", "match": ["블루마운틴", "세이지우드홍천"], "courses": {"드림": [4, 5, 4, 3, 5, 4, 4, 3, 4], "비전": [4, 3, 4, 5, 4, 4, 5, 3, 4], "챌린지": [5, 3, 4, 3, 4, 4, 5, 3, 5]}, "sources": ["sagewood.co.kr"]},
 {"region": "강원", "name": "비발디9", "match": ["비발디9", "소노펠리체CC 비발디파크 마운틴"], "courses": {"마운틴": [4, 4, 3, 5, 5, 4, 3, 5, 3]}, "sources": ["hole19golf.com"]},
 {"region": "강원", "name": "비콘힐스골프클럽", "match": ["비콘힐스"], "courses": {"누리": [5, 4, 4, 3, 4, 4, 4, 3, 5], "하늘": [4, 3, 5, 4, 4, 3, 4, 5, 4]}, "sources": ["thegrint.com", "golfcore.org"]},
 {"region": "강원", "name": "샤인데일CC", "match": ["샤인데일"], "courses": {"샤인": [5, 4, 3, 4, 4, 3, 5, 4, 4], "데일": [5, 4, 3, 5, 4, 3, 4, 4, 4], "레이크": [4, 5, 3, 4, 4, 4, 5, 3, 4]}, "sources": ["shinedale.com", "thegrint.com"]},
-{"region": "강원", "name": "세이지우드홍천", "match": ["세이지우드홍천", "세이지우드CC 홍천"], "courses": {"드림": [4, 5, 4, 3, 5, 4, 4, 3, 4], "비전": [4, 3, 4, 5, 4, 4, 5, 3, 4], "챌린지": [5, 3, 4, 3, 4, 4, 5, 3, 5]}, "sources": ["sagewood.co.kr"]},
+{"region": "강원", "name": "세이지우드홍천", "match": ["세이지우드홍천", "세이지우드CC 홍천", "블루마운틴"], "courses": {"드림": [4, 5, 4, 3, 5, 4, 4, 3, 4], "비전": [4, 3, 4, 5, 4, 4, 5, 3, 4], "챌린지": [5, 3, 4, 3, 4, 4, 5, 3, 5]}, "sources": ["sagewood.co.kr"]},
 {"region": "강원", "name": "소노펠리체CC 비발디파크 EAST", "match": ["소노펠리체CC 비발디파크 EAST", "소노펠리체CC 비발디파크 이스트"], "courses": {"힐링": [4, 4, 5, 4, 3, 4, 4, 3, 5], "에코": [4, 5, 3, 5, 4, 4, 4, 3, 4]}, "sources": ["hole19golf.com", "thegrint.com", "golfcore.org"]},
 {"region": "강원", "name": "소노펠리체CC 비발디파크 WEST", "match": ["소노펠리체CC 비발디파크 WEST", "소노펠리체CC 비발디파크 웨스트"], "courses": {"비발디": [4, 3, 4, 4, 4, 5, 4, 3, 5], "파크": [4, 5, 3, 4, 4, 3, 4, 4, 5]}, "sources": ["thegrint.com"]},
 {"region": "강원", "name": "카스카디아", "match": ["카스카디아"], "courses": {"스톤": [4, 4, 5, 3, 4, 3, 4, 4, 5], "워터": [4, 4, 5, 3, 4, 4, 3, 4, 5], "트리": [4, 5, 3, 4, 4, 5, 4, 3, 4]}, "sources": ["golfpass.com"]},
@@ -476,7 +475,6 @@
 {"region": "전라", "name": "웨스트오션CC", "match": ["웨스트오션"], "courses": {"밸리": [4, 4, 5, 3, 4, 5, 3, 4, 4], "오션": [5, 4, 4, 3, 4, 3, 5, 4, 4]}, "sources": ["westoceancc.co.kr"]},
 {"region": "전라", "name": "골프존카운티 영암45", "match": ["골프존카운티영암45", "영암45", "사우스링스영암"], "courses": {"짐앵A": [5, 4, 4, 4, 3, 4, 3, 5, 4], "짐앵B": [4, 3, 4, 5, 3, 5, 5, 3, 4], "짐앵C": [5, 4, 4, 4, 5, 3, 4, 3, 4], "카일필립스A": [4, 3, 4, 4, 3, 5, 4, 5, 4], "카일필립스B": [5, 4, 4, 4, 3, 5, 4, 3, 4]}, "sources": ["koreagolfmap.vercel.app", "hole19golf.com"]},
 {"region": "전라", "name": "아크로CC", "match": ["아크로"], "courses": {"챌린지": [5, 4, 4, 3, 4, 4, 3, 4, 5], "스카이": [4, 5, 4, 3, 4, 5, 4, 3, 4], "마스터": [4, 3, 5, 4, 3, 4, 4, 4, 5]}, "sources": ["koreagolfmap.vercel.app", "thegrint.com"]},
-{"region": "전라", "name": "코스모스링스", "match": ["코스모스링스"], "courses": {"OUT": [4, 4, 5, 4, 3, 4, 3, 5, 4], "IN": [4, 4, 4, 5, 3, 3, 4, 4, 5]}, "sources": ["golfcore.org", "seoul.co.kr", "etnews.com"]},
 {"region": "전라", "name": "백양우리CC", "match": ["백양우리"], "courses": {"OUT": [4, 4, 3, 4, 5, 4, 4, 3, 5]}, "sources": ["koreagolfmap.vercel.app", "growpay1.com"]},
 {"region": "전라", "name": "푸른솔장성CC", "match": ["푸른솔장성", "푸른솔GC장성"], "courses": {"레이크": [4, 5, 3, 5, 4, 4, 4, 3, 4], "마운틴": [5, 4, 3, 4, 4, 4, 4, 3, 5], "힐": [4, 4, 3, 5, 4, 3, 4, 4, 5]}, "sources": ["thegrint.com", "global.golfzon.com"]},
 {"region": "전라", "name": "JNJ골프리조트", "match": ["JNJ", "정남진"], "courses": {"정": [4, 4, 3, 5, 4, 5, 4, 3, 4], "남": [5, 3, 4, 5, 4, 4, 3, 4, 4], "진": [4, 4, 3, 5, 4, 3, 4, 5, 4]}, "sources": ["teepickgolf.com", "ariad.golf", "hole19golf.com"]},
@@ -491,6 +489,12 @@
 {"region": "전라", "name": "화순엘리체CC", "match": ["화순엘리체", "엘리체컨트리클럽"], "courses": {"남": [4, 4, 3, 5, 4, 3, 4, 4, 5], "동": [5, 4, 4, 4, 3, 4, 5, 4, 3]}, "sources": ["koreagolfmap.vercel.app", "hole19golf.com"]},
 {"region": "전라", "name": "어등산컨트리클럽", "match": ["어등산"], "courses": {"어등": [4, 4, 3, 4, 5, 4, 4, 3, 5], "송정": [4, 5, 4, 3, 4, 4, 3, 5, 4], "하남": [4, 4, 5, 3, 4, 4, 3, 5, 4]}, "sources": ["eodeungsancc.com"]},
 {"region": "전라", "name": "광산CC", "match": ["광산CC", "에콜리안광산", "광산에콜리안"], "courses": {"OUT": [5, 4, 3, 5, 4, 4, 4, 3, 4]}, "sources": ["gwangsancc.kr"]},
-{"region": "전라", "name": "빛고을컨트리클럽", "match": ["빛고을"], "courses": {"OUT": [4, 5, 3, 4, 5, 4, 3, 4, 4]}, "sources": ["bitgoeulcc.co.kr", "golfcore.org"]}
+{"region": "전라", "name": "빛고을컨트리클럽", "match": ["빛고을"], "courses": {"OUT": [4, 5, 3, 4, 5, 4, 3, 4, 4]}, "sources": ["bitgoeulcc.co.kr", "golfcore.org"]},
+{"region": "경기", "name": "석천CC", "match": ["석천"], "courses": {"석천": [4, 6, 4, 3, 4, 4, 3, 4, 5]}, "sources": ["yongincc.com"]},
+{"region": "경기", "name": "크리스밸리CC", "match": ["크리스밸리"], "courses": {"마운틴": [4, 5, 4, 4, 3, 5, 4, 3, 4], "레이크": [4, 4, 3, 5, 4, 4, 5, 3, 4]}, "sources": ["creasvalley.com", "thegrint.com", "hole19golf.com", "9manual.com"]},
+{"region": "강원", "name": "태기산나인CC", "match": ["태기산나인"], "courses": {"레이크": [4, 4, 3, 4, 3, 3]}, "sources": ["phoenixhnr.co.kr", "koreagolfmap.vercel.app"]},
+{"region": "전라", "name": "금과골프장", "match": ["금과골프장"], "courses": {"퍼블릭": [4, 4, 4, 3, 4, 4, 4, 3, 3]}, "sources": ["hole19golf.com", "voicecaddiex.com"]},
+{"region": "충청", "name": "계룡대 체력단련장", "match": ["계룡대체력단련장"], "courses": {"백호": [4, 4, 5, 3, 4, 4, 4, 3, 5], "청룡": [4, 4, 3, 5, 4, 3, 4, 4, 5]}, "sources": ["military-welfare.richloe.com", "18birdies.com"]},
+{"region": "충청", "name": "구룡대 체력단련장", "match": ["구룡대체력단련장"], "courses": {"서용추": [4, 3, 5, 4, 4, 3, 4, 4, 5], "동용추": [4, 4, 3, 5, 4, 3, 4, 5, 4]}, "sources": ["fiftytwenty-life.com", "militarygolf.kr"]}
 ]
 }
