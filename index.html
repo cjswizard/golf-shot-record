@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.8">
+<meta name="app-version" content="2026-12-24.9">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -361,7 +361,7 @@ function learnIdx(){
     for(const k in r.holes){const n=+k,h=r.holes[k],sub=courseLbl(r,n),i=inCourse(n);
       const C=I[ck]=I[ck]||{},U=C[sub]=C[sub]||{},e=U[i]=U[i]||{tees:[],greens:[],rises:[],par:null,pt:0};
       if(h.shots[0])e.tees.push({lat:h.shots[0].lat,lon:h.shots[0].lon});
-      if(h.green)e.greens.push(h.green);
+      if(h.cup)e.greens.push(h.cup);else if(h.green)e.greens.push(h.green);
       const up=h.green?rise(h.shots[0],h.green):null;if(up!=null)e.rises.push(up);
       if(h.parU&&h.par&&r.date>=e.pt){e.par=h.par;e.pt=r.date}}}
   for(const c in I)for(const u in I[c])for(const i in I[c][u]){const e=I[c][u][i],g=e.greens;
@@ -378,7 +378,7 @@ function applyPars(r,b){for(let i=1;i<=9;i++){const h=r.holes[b*9+i];if(h&&!h.pa
 function H(r,n){return r.holes[n]||(r.holes[n]={par:knownPar(r,n),shots:[],putts:0,pen:0,green:null,target:null,log:[]})}
 const hStrokes=h=>h?h.shots.length+h.putts+h.pen:0;
 const played=h=>h&&hStrokes(h)>0;
-function segs(h){return h.shots.map((s,i)=>{const nx=h.shots[i+1]||h.green;return{s,to:nx||null,d:nx?hav(s,nx):null}})}
+function segs(h){return h.shots.map((s,i)=>{const nx=h.shots[i+1]||h.green||h.cup;return{s,to:nx||null,d:nx?hav(s,nx):null}})}
 function courseLbl(r,n){const k=n<=9?'front':n<=18?'back':'third';return r[k]||(n<=9?'전반':n<=18?'후반':'3부')}
 const inCourse=n=>(n-1)%9+1;
 /* 9홀이 안 되는 코스(6홀·8홀): 없는 홀은 건너뛰고 홀 번호를 이어서 셈 */
@@ -625,6 +625,7 @@ function arcPts(m,a,b){
 }
 /* 그린 중앙(홀컵) 추정: 이 홀 그린 위치를 여러 번 배웠으면 그 평균, 아니면 들어온 방향으로 퍼팅 수만큼 조금 더 */
 function cupFor(r,n,h){
+  if(h&&h.cup)return h.cup;
   if(!h||!h.green)return null;const L=r&&learned(r,n);
   if(L&&L.greens.length>=2){const d=hav(L.green,h.green);if(d>2&&d<35)return L.green}
   const last=h.shots[h.shots.length-1],dist=[0,2.5,8,12][Math.min(h.putts,3)];
@@ -681,6 +682,9 @@ function drawHole(m,g,h,editable,onEdit,anim,cup,done){
   });
   const greenPart=(pa,cb)=>{
     if(h.green)return drawPutts(g,h,cup,editable,onEdit,pa&&!RM(),cb,()=>m._tok===tok);
+    /* 칩인·홀인원: 퍼팅 없이 홀컵에 바로 들어감 */
+    if(h.cup){g.html(h.cup.lat,h.cup.lon,'<div class="flag">⛳</div>',{z:5});g.html(h.cup.lat,h.cup.lon,`<span class="dlab putt">${h.shots.length===1?'홀인원':'칩인'}</span>`,{z:5});
+      if(editable)g.html(h.cup.lat,h.cup.lon,'<i class="pstart" title="홀컵 위치"></i>',{z:6,drag:(la,lo)=>{h.cup.lat=la;h.cup.lon=lo;onEdit()}});return cb&&cb()}
     if(h.target)g.circle(h.target.lat,h.target.lon,8,{w:3,c:'#ffd23f'});cb&&cb();
   };
   /* 샷 하나가 다 그려지면 → 착지점, 거리, 그 샷의 클럽 이름 */
@@ -829,7 +833,7 @@ async function autoDetect(){
 const bearing=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return Math.atan2(y,x)/r};
 /* 홀 방향: 티 → 그린 (모르면 첫 두 샷 방향) */
 function holeAxis(r,n,h){
-  const L=learned(r,n),g=h.green||h.target||(L&&L.green);
+  const L=learned(r,n),g=h.cup||h.green||h.target||(L&&L.green);
   let t=h.shots[0];if(!t&&L&&L.tees.length&&g)t=L.tees.reduce((a,x)=>hav(x,g)>hav(a,g)?x:a);
   if(t&&g&&hav(t,g)>40)return[t,g];
   if(h.shots.length>1&&hav(h.shots[0],h.shots[1])>30)return[h.shots[0],h.shots[1]];
@@ -890,7 +894,7 @@ function onPos(){
   $('iGpsL').textContent=S.tapMode&&manual?'지정 위치':'GPS 정확도';
   $('iGps').textContent=me?(S.tapMode&&manual?'탭':'±'+Math.round(me.acc)+'m'):'찾는 중';
   /* 홀아웃했거나 아직 샷이 없으면 표시하지 않음 */
-  const lastPt=h.green&&h.putts>0?null:h.green||h.shots[h.shots.length-1];
+  const lastPt=(h.green&&h.putts>0)||h.cup?null:h.green||h.shots[h.shots.length-1];
   $('iFrom').textContent=me&&lastPt?fmt(hav(lastPt,me)):'-';
   $('iGreen').textContent=me&&h.target?fmt(hav(me,h.target)):'-';
   const gu=S.showAlt&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
@@ -904,7 +908,7 @@ $('clubs').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   const c=b.dataset.c,r=active();let h=H(r,r.cur);
   /* 홀아웃한 홀에서 퍼터 말고 다른 클럽을 누르면 → 다음 홀 티샷으로 기록 */
-  if(c!=='PT'&&h.green&&h.putts>0){
+  if(c!=='PT'&&((h.green&&h.putts>0)||h.cup)){
     const nx=stepHole(r,1);if(nx>18&&!r.holes[nx])return toast('마지막 홀이에요. 다음 홀 버튼으로 라운드를 마치세요');
     adHold();r.cur=nx;h=H(r,nx);save();renderRound();newBlock(r);toast(`${courseLbl(r,nx)} ${inCourse(nx)}번 홀로 넘어갔어요`);
   }
@@ -924,7 +928,7 @@ $('clubs').onclick=async e=>{
 $('cUndo').onclick=()=>{
   const r=active(),h=H(r,r.cur),a=h.log.pop();
   if(!a)return toast('되돌릴 기록이 없어요');
-  if(a==='S')h.shots.pop();else if(a==='P')h.putts--;else if(a==='G'){h.putts--;h.green=null}else if(a==='X'){const q=(h.pens||[]).pop();h.pen-=q?q.n:1}
+  if(a==='S')h.shots.pop();else if(a==='P')h.putts--;else if(a==='G'){h.putts--;h.green=null}else if(a==='X'){const q=(h.pens||[]).pop();h.pen-=q?q.n:1}else if(a==='H')h.cup=null;
   if(!h.shots.length){h.target=null}
   save();renderRound();toast('마지막 기록을 지웠어요');
 };
@@ -947,7 +951,19 @@ $('hNext').onclick=()=>{const r=active();const n=stepHole(r,1);if(n<=27){adHold(
 function newBlock(r){const b=Math.floor((r.cur-1)/9);if(inCourse(r.cur)===1&&!r[BK[b]]&&!hasTees(r.course)&&knownSubs(r.course).length>1)pickSub(r,b)}
 $('cNext').onclick=async()=>{
   const r=active(),h=H(r,r.cur);
-  if(played(h)&&!h.putts&&!await ask('퍼팅 수가 0이에요. 그대로 다음 홀로 갈까요?'))return;
+  if(played(h)&&!h.putts&&!h.cup){
+    const v=await choose('퍼팅 기록이 없어요. 마지막 샷이 홀에 들어갔나요?',[{label:'⛳ 들어갔어요 (칩인·홀인원)',value:'in',cls:'pri'},{label:'아니요, 그냥 다음 홀로',value:'skip'}]);
+    if(!v)return;
+    if(v==='in'){
+      /* 홀컵 위치: 공을 꺼내러 홀컵 옆에 있을 지금 위치 → 없으면 알고 있는 그린 위치 */
+      const last=h.shots[h.shots.length-1],me=S.tapMode?manual:pos,L=learned(r,r.cur);
+      let cp=me&&(S.tapMode||((me.acc||99)<=30&&hav(me,last)<450))&&hav(me,last)>1?{lat:me.lat,lon:me.lon}:null;
+      if(!cp)cp=h.target||(L&&L.green)||null;
+      if(!cp){toast(S.tapMode?'지도에서 홀컵 자리를 탭한 뒤 다음 홀을 다시 누르세요':'위치를 아직 못 잡았어요. 홀컵 옆에서 다시 눌러 주세요');return}
+      h.cup={lat:cp.lat,lon:cp.lon};h.log.push('H');if(S.tapMode)manual=null;save();
+      toast(h.shots.length===1?'🎉 홀인원!':'🎉 칩인! 마지막 샷 궤적을 홀컵까지 그렸어요');
+    }
+  }
   const nx=stepHole(r,1);if(nx>18&&!r.holes[nx]){if(await ask('라운드를 종료하고 기록으로 저장할까요? (27홀이면 취소 후 ▶ 를 누르세요)'))finishRound();return}
   adHold();r.cur=nx;save();renderRound();newBlock(r);
 };
@@ -982,10 +998,10 @@ function openDetail(id){dId=id;const r=S.rounds.find(x=>x.id===id);const ks=Obje
 function openShots(h){if(h)dHole=h;renderDetail();show('detail')}
 /* 라운드 한 번의 숫자들 */
 function rStats(r){
-  const o={...totals(r),mx:{},dr:[],bird:0,eagle:0,hio:0,par:0,bogey:0,dbl:0,one:0,three:0,pen:0};
+  const o={...totals(r),chip:0,mx:{},dr:[],bird:0,eagle:0,hio:0,par:0,bogey:0,dbl:0,one:0,three:0,pen:0};
   for(const k in r.holes){const h=r.holes[k];if(!played(h))continue;const d=hStrokes(h)-(h.par||4);
     /* 아직 끝나지 않은 홀(퍼팅 기록 없음, 진행 중)은 버디·파 개수에 넣지 않음 */
-    const fin=h.putts>0&&h.par!=null;
+    const fin=(h.putts>0||!!h.cup)&&h.par!=null;if(fin&&h.cup&&h.shots.length>1)o.chip++;
     if(fin){if(hStrokes(h)===1)o.hio++;if(d<=-2)o.eagle++;else if(d===-1)o.bird++;else if(d===0)o.par++;else if(d===1)o.bogey++;else o.dbl++}
     if(h.putts===1)o.one++;if(h.putts>=3)o.three++;o.pen+=h.pen||0;
     segs(h).forEach((g,i)=>{if(g.d==null||g.s.club==='PT'||shotPens(h,i).length)return;o.mx[g.s.club]=Math.max(o.mx[g.s.club]||0,g.d);if(g.s.club==='DR')o.dr.push(g.d)})}
@@ -1006,6 +1022,7 @@ function newRecords(r){
   const ub=mxv(P.map(p=>p.st.bird));if(st.bird>0&&ub===0)out.push(['🐦','첫 버디!','',`${st.bird}개`]);else if(st.bird>ub)out.push(['🐦','한 라운드 최다 버디',`이전 ${ub}개`,`${st.bird}개`]);
   const ue=mxv(P.map(p=>p.st.eagle));if(st.eagle>0&&ue===0)out.push(['🦅','첫 이글!','',`${st.eagle}개`]);
   if(st.hio)out.push(['⭐','홀인원!','',`${st.hio}번`]);
+  const uc=mxv(P.map(p=>p.st.chip));if(st.chip>0&&uc===0)out.push(['🎯','첫 칩인!','',`${st.chip}번`]);
   const up=mxv(P.map(p=>p.st.par+p.st.bird+p.st.eagle)),mine=st.par+st.bird+st.eagle;if(mine>up&&up>0)out.push(['✅','한 라운드 최다 파 이하',`이전 ${up}개`,`${mine}개`]);
   if(st.n>=9&&same.length){const pz=mn(same.map(p=>p.st.pen));if(st.pen===0&&pz>0)out.push(['🧼','벌타 없는 라운드','처음이에요','0']);}
   const order=allClubs().map(c=>c[0]);
@@ -1085,7 +1102,7 @@ function holeName(h){const n=hStrokes(h),d=n-(h.par||4);
 let fxT=[];
 function clearFx(){fxT.forEach(clearTimeout);fxT=[];const f=$('dFx');if(f)f.innerHTML=''}
 function holeFx(h){
-  clearFx();if(!h||!(h.putts>0||hStrokes(h)===1))return;
+  clearFx();if(!h||!(h.putts>0||h.cup||hStrokes(h)===1))return;
   const f=$('dFx'),R=holeName(h),d=hStrokes(h)-(h.par||4),rm=RM();
   f.innerHTML=`<div class="hres ${R.k}${rm?' still':''}"><b>${R.t}</b><small>Par ${h.par||4} · ${hStrokes(h)}타${d?` (${d>0?'+':''}${d})`:''}</small></div>`;
   if(!rm){
@@ -1105,7 +1122,7 @@ function drawDetail(fit,anim){
   clearFx();
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
-  if(fit){const g=h&&(h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
+  if(fit){const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
     if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
   if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear();
 }
