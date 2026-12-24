@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.5">
+<meta name="app-version" content="2026-12-24.6">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -228,6 +228,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
     <div class="muted" id="mDate" style="margin:-2px 0 10px"></div>
     <div class="sum" id="dSum"></div>
     <button class="pri" id="mShots" style="width:100%;min-height:56px;font-size:18px;margin-bottom:10px">⛳ 샷 보기 · 홀별 궤적</button>
+    <div class="card" id="mPar" style="display:none;border-color:#f0c36d;background:#fff8e6"></div>
     <div class="card" id="mRec"></div>
     <div class="card"><b>이번 라운드</b><div class="hgrid" id="mHi"></div></div>
     <div class="card scroll"><div class="muted" style="font-size:12px;margin-bottom:6px">홀 번호를 누르면 그 홀 샷을 볼 수 있어요</div><table id="dCard"></table></div>
@@ -971,7 +972,7 @@ function rStats(r){
   const o={...totals(r),mx:{},dr:[],bird:0,eagle:0,hio:0,par:0,bogey:0,dbl:0,one:0,three:0,pen:0};
   for(const k in r.holes){const h=r.holes[k];if(!played(h))continue;const d=hStrokes(h)-(h.par||4);
     /* 아직 끝나지 않은 홀(퍼팅 기록 없음, 진행 중)은 버디·파 개수에 넣지 않음 */
-    const fin=h.putts>0;
+    const fin=h.putts>0&&h.par!=null;
     if(fin){if(hStrokes(h)===1)o.hio++;if(d<=-2)o.eagle++;else if(d===-1)o.bird++;else if(d===0)o.par++;else if(d===1)o.bogey++;else o.dbl++}
     if(h.putts===1)o.one++;if(h.putts>=3)o.three++;o.pen+=h.pen||0;
     segs(h).forEach((g,i)=>{if(g.d==null||g.s.club==='PT'||shotPens(h,i).length)return;o.mx[g.s.club]=Math.max(o.mx[g.s.club]||0,g.d);if(g.s.club==='DR')o.dr.push(g.d)})}
@@ -1005,6 +1006,10 @@ function renderSum(){
   $('mDate').textContent=new Date(r.date).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'})+(sub?` · ${sub}`:'');
   const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b);
   const R=newRecords(r),st=R.st;
+  /* 파 정보가 없는 홀 안내 */
+  const unk=ks.filter(k=>r.holes[k].par==null);
+  $('mPar').style.display=unk.length?'block':'none';
+  if(unk.length)$('mPar').innerHTML=`<b>파 정보가 없는 홀 ${unk.length}개</b><div class="muted" style="margin:4px 0 8px">${unk.map(k=>holeNo(r,k)).join(', ')}번 홀은 파 4로 계산했고, 버디·파 개수에서는 뺐어요. 그날 친 코스를 고르거나 파를 직접 넣어 주세요.</div><button class="pri" id="mFix" type="button" style="width:100%">코스 고르고 파 채우기</button>`;
   $('mRec').innerHTML='<b>새로 세운 기록</b>'+(R.first?'<div class="muted" style="margin-top:6px">첫 라운드예요. 다음 라운드부터 그동안 없던 기록을 찾아 알려 드려요.</div>'
     :R.out.length?R.out.map(x=>`<div class="rec"><i aria-hidden="true">${x[0]}</i><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div><div class="v">${esc(x[3])}</div></div>`).join('')
     :'<div class="muted" style="margin-top:6px">이번에는 새 기록이 없어요. 다음 라운드에 도전해 보세요!</div>');
@@ -1021,6 +1026,26 @@ function renderSum(){
   $('mShots').disabled=!ks.length;
   $('dResume').textContent=r.id===S.activeId?'이어서 기록':'다시 열어 수정';
 }
+/* 지난 라운드의 코스를 정해 파 채우기 (코스를 모르면 직접 입력) */
+async function fixPars(r){
+  for(const b of [0,1,2]){
+    const hs=[1,2,3,4,5,6,7,8,9].map(i=>b*9+i).filter(n=>r.holes[n]&&played(r.holes[n]));
+    if(!hs.some(n=>r.holes[n].par==null))continue;
+    const def=['전반','후반','3부'][b],subs=knownSubs(r.course).filter(x=>!DEF_SUB.test(x));
+    if(subs.length){
+      const v=await choose(`${def} 9홀은 어느 코스였나요?`,subs.map(x=>({label:x,value:x,cls:x===r[BK[b]]?'pri':''})).concat({label:'파를 직접 입력',value:'\u0000'}));
+      if(v==null)return;
+      if(v!=='\u0000'){r[BK[b]]=v;applyPars(r,b);if(hs.every(n=>r.holes[n].par!=null))continue}
+    }
+    const cur=[1,2,3,4,5,6,7,8,9].map(i=>{const h=r.holes[b*9+i];return h&&h.par?h.par:'?'}).join('');
+    const t=await askText(`${def} 9홀의 1~9번 홀 파를 차례로 적어 주세요 (예: 443454354)`,cur.includes('?')?'':cur);if(t==null)return;
+    const dg=t.replace(/[^3-6]/g,'').split('').map(Number);
+    if(dg.length<hs.length){toast('홀 수만큼 숫자를 넣어 주세요');return}
+    [1,2,3,4,5,6,7,8,9].forEach((i,j)=>{const h=r.holes[b*9+i];if(h&&dg[j]){h.par=dg[j];h.parU=1}});
+  }
+  save();renderSum();toast('파 정보를 채웠어요');
+}
+$('mPar').onclick=e=>{if(e.target.closest('#mFix')){const r=S.rounds.find(x=>x.id===dId);if(r)fixPars(r)}};
 let noteT=null;
 $('mNote').oninput=()=>{clearTimeout(noteT);$('mNoteS').textContent='저장 중…';noteT=setTimeout(()=>{const r=S.rounds.find(x=>x.id===dId);if(!r)return;r.note=$('mNote').value;r.noteAt=Date.now();save();$('mNoteS').textContent='저장됨'},600)};
 $('dCard').onclick=e=>{const c=e.target.closest('[data-h]');if(c)openShots(+c.dataset.h)};
