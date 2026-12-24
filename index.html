@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.10">
+<meta name="app-version" content="2026-12-24.11">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
     <button class="big acc" id="btnStart">라운드 시작 · 골프장 자동 찾기</button>
     <div class="grid">
       <button id="btnHist"><b id="cntRounds">0</b>라운드 기록</button>
-      <button id="btnStats"><b>◎</b>클럽별 거리</button>
+      <button id="btnStats"><b>◎</b>내 통계</button>
       <button id="btnSet"><b>⚙</b>내 클럽·설정</button>
     </div>
     <p class="muted" style="margin-top:16px">기록은 이 휴대폰 브라우저에 저장됩니다. 설정에서 백업 파일로 내보낼 수 있어요.<br>지도 © Kakao · 골프장 정보 © OpenStreetMap</p>
@@ -200,6 +200,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 @keyframes wflap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
 .burst{position:absolute;width:0;height:0}.burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;animation:boom 1.3s ease-out forwards;box-shadow:0 0 6px currentColor}
 @keyframes boom{0%{transform:translate(0,0) scale(1.2);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 40px)) scale(.4);opacity:0}}
+.sh{margin:18px 2px 8px;font-size:18px;color:var(--g)}
+.kgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}.kgrid div{grid-column:span 3;background:#f4f7f5;}.kgrid div.k3{grid-column:span 2}.kgrid div{border-radius:12px;padding:10px 12px}.kgrid b{display:block;font-size:22px;color:var(--g)}.kgrid small{color:var(--mut);font-size:12px;display:block}.kgrid em{font-style:normal;font-size:12px;color:var(--mut)}
+.tchart{margin-top:12px}.tchart h3{margin:0 0 2px;font-size:14px;color:var(--g)}.tchart .tl{font-size:12px;color:var(--mut);margin-bottom:4px}.tchart svg{display:block;width:100%;height:auto;overflow:visible}
+.side{display:grid;grid-template-columns:40px minmax(0,1fr) 116px;gap:8px;align-items:center;margin:10px 0}.side .tr{position:relative;height:26px;background:linear-gradient(90deg,#fdeeee,#f4f7f5 45%,#f4f7f5 55%,#eef3fd);border-radius:8px}
+.side .tr i{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:#9aa7a0}.side .tr s{position:absolute;top:9px;height:8px;background:rgba(15,61,46,.25);border-radius:4px;text-decoration:none}.side .tr u{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--g);border:2px solid #fff;box-shadow:0 0 0 1px var(--g)}
+.side .v{font-size:13px;line-height:1.3;text-align:right}.side .v small{display:block;color:var(--mut);font-size:11px}
 .rec{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.rec:last-child{border-bottom:0}
 .rec i{font-style:normal;font-size:24px;width:32px;text-align:center}.rec b{display:block;color:var(--g)}.rec small{color:var(--mut)}.rec .v{margin-left:auto;font-weight:800;font-size:18px;color:var(--g);text-align:right}
 .hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.hgrid div{background:#f4f7f5;border-radius:10px;padding:8px;text-align:center}.hgrid b{display:block;font-size:18px;color:var(--g)}.hgrid small{color:var(--mut);font-size:12px}
@@ -243,13 +249,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 
 <!-- 통계 -->
 <section id="v-stats" class="view">
-  <div class="top"><button class="back" aria-label="홈으로">←</button><h1>클럽별 거리</h1></div>
+  <div class="top"><button class="back" aria-label="홈으로">←</button><h1>내 통계</h1></div>
   <div class="body">
     <div class="sum" id="sSum"></div>
-    <div id="sPen"></div>
+    <div class="card"><b>골프 지표</b><div class="kgrid" id="sKpi"></div><p class="muted" style="font-size:12px;margin:8px 0 0">파 3·4·5 평균은 파 대비 타수예요. 퍼팅까지 기록하고 파를 아는 홀만 셉니다. 그린 적중(GIR)은 파보다 2타 적게 그린에 올린 홀, 파 세이브는 그린을 놓친 홀에서 파 이하로 마친 비율이에요.</p></div>
+    <div class="card"><b>기록 추이</b><div id="sTrend"></div></div>
+    <h2 class="sh">클럽별 거리</h2>
     <div class="card"><div id="sBars"></div></div>
     <div class="card scroll"><table id="sTable"></table></div>
     <p class="muted">거리는 한 샷 위치에서 다음 샷(또는 첫 퍼팅) 위치까지의 직선거리입니다. 퍼터 샷, 다음 위치가 없는 샷, OB·해저드가 난 샷은 빠집니다.</p>
+    <h2 class="sh">클럽별 좌우 경향</h2>
+    <div class="card"><div id="sSide"></div><p class="muted" style="font-size:12px;margin:8px 0 0">샷을 친 자리에서 그 홀 그린(홀컵) 쪽으로 그은 선을 기준으로, 공이 떨어진 자리가 왼쪽·오른쪽으로 얼마나 벗어났는지 계산해요. 그린까지 30m 안쪽 샷과 OB·해저드 샷은 빼고, OB·해저드는 기록한 좌·우를 따로 셉니다. 도그레그 홀의 티샷은 일부러 그린 옆으로 칠 수 있어 경향이 조금 섞일 수 있어요.</p></div>
+    <div id="sPen"></div>
   </div>
 </section>
 
@@ -1047,7 +1058,7 @@ function renderSum(){
     :R.out.length?R.out.map(x=>`<div class="rec"><i aria-hidden="true">${x[0]}</i><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div><div class="v">${esc(x[3])}</div></div>`).join('')
     :'<div class="muted" style="margin-top:6px">이번에는 새 기록이 없어요. 다음 라운드에 도전해 보세요!</div>');
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,dmx=st.dr.length?Math.max(...st.dr):null;
-  $('mHi').innerHTML=[[st.eagle+st.bird,'버디 이하'],[st.par,'파'],[st.bogey+st.dbl,'보기 이상'],[dmx!=null?fmt(dmx):'-','최장 드라이버'],[st.dr.length?fmt(avg(st.dr)):'-','평균 드라이버'],[st.pen,'벌타'],[st.n?(st.p/st.n).toFixed(1):'-','홀당 퍼팅'],[st.one,'1퍼트'],[st.three,'3퍼트 이상'],]
+  $('mHi').innerHTML=[[st.eagle+st.bird,'버디 이하'],[st.par,'파'],[st.bogey+st.dbl,'보기 이상'],[dmx!=null?fmt(dmx):'-','최장 드라이버'],[st.dr.length?fmt(avg(st.dr)):'-','평균 드라이버'],[st.pen,'벌타'],[st.n?(st.p/st.n).toFixed(1):'-','홀당 퍼팅'],[(()=>{const k=kpiOf([r]);return pct(k.gir,k.n)})(),'그린 적중 (GIR)'],[st.three,'3퍼트 이상'],]
     .map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
   $('dPen').innerHTML=penSummary([r]);
   const t=totals(r);
@@ -1163,11 +1174,72 @@ function penSummary(rounds){
 }
 
 /* ---------- 통계 ---------- */
+/* ---------- 통계: 골프 지표·추이·좌우 경향 ---------- */
+const holeFin=h=>played(h)&&(h.putts>0||!!h.cup)&&h.par!=null;
+const isGIR=h=>h.shots.length+(h.pen||0)<=(h.par||4)-2;
+function kpiOf(rounds){
+  const o={n:0,gir:0,ng:0,save:0,putts:0,gp:0,three:0,by:{3:[],4:[],5:[]}};
+  for(const r of rounds)for(const k in r.holes){const h=r.holes[k];if(!holeFin(h))continue;o.n++;const g=isGIR(h),sc=hStrokes(h);
+    if(g){o.gir++;o.gp+=h.putts}else{o.ng++;if(sc<=h.par)o.save++}o.putts+=h.putts;if(h.putts>=3)o.three++;if(o.by[h.par])o.by[h.par].push(sc-h.par)}
+  return o;
+}
+const pct=(a,b)=>b?Math.round(a*100/b)+'%':'-';
+const avgv=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const sgn=v=>v==null?'-':(v>0?'+':'')+v.toFixed(2);
+function lineChart(pts,{fmtY,lowGood}){
+  /* pts: [{x:label,y}] 시간순 */
+  const W=320,H=120,pl=34,pr=8,pt=10,pb=22,ys=pts.map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys),sp=mx-mn||1,lo=mn-sp*.15,hi=mx+sp*.15;
+  const X=i=>pl+(pts.length===1?(W-pl-pr)/2:i*(W-pl-pr)/(pts.length-1)),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
+  const avg=avgv(ys),line=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+  const step=Math.max(1,Math.ceil(pts.length/6));
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${pts.length}개 라운드 추이"><line x1="${pl}" x2="${W-pr}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="#9aa7a0" stroke-dasharray="3 3"/><text x="${pl-4}" y="${Y(hi)+8}" text-anchor="end" font-size="10" fill="#6b7a72">${fmtY(mx)}</text><text x="${pl-4}" y="${Y(lo)}" text-anchor="end" font-size="10" fill="#6b7a72">${fmtY(mn)}</text>
+<polyline points="${line}" fill="none" stroke="#0f3d2e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.2" fill="${(lowGood?p.y<=avg:p.y>=avg)?'#1f8a4c':'#d9822b'}"/>`).join('')}
+${pts.map((p,i)=>i%step===0||i===pts.length-1?`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="10" fill="#6b7a72">${esc(p.x)}</text>`:'').join('')}</svg>`;
+}
+function trendHTML(rounds){
+  const rs=rounds.filter(r=>totals(r).n>=9).sort((a,b)=>a.date-b.date).slice(-20);
+  if(rs.length<2)return '<p class="muted" style="margin:8px 0 0">9홀 이상 친 라운드가 2번 넘게 쌓이면 추이 그래프가 나와요.</p>';
+  const lab=r=>{const d=new Date(r.date);return `${d.getMonth()+1}/${d.getDate()}`};
+  const sc=rs.map(r=>{const t=totals(r);return{x:lab(r),y:(t.s-t.par)*18/t.n}});
+  const pu=rs.map(r=>{const t=totals(r);return{x:lab(r),y:t.p/t.n}});
+  const dr=rs.map(r=>({x:lab(r),y:avgv(rStats(r).dr)})).filter(p=>p.y!=null);
+  const box=(t,pts,f,lowGood,unit)=>{const ys=pts.map(p=>p.y),all=avgv(ys),last=avgv(ys.slice(-5));
+    return `<div class="tchart"><h3>${t}</h3><div class="tl">최근 ${Math.min(5,ys.length)}라운드 평균 <b>${f(last)}</b> · 전체 평균 ${f(all)} ${last!=null&&all!=null?((lowGood?last<all:last>all)?'<span style="color:#1f8a4c">▲ 좋아지는 중</span>':last===all?'':'<span style="color:#d9822b">▼ 조금 주춤</span>'):''}</div>${lineChart(pts,{fmtY:f,lowGood})}</div>`};
+  const fP=v=>v==null?'-':(v>=0?'+':'')+v.toFixed(1);
+  return box('파 대비 (18홀로 환산)',sc,fP,true)+box('홀당 퍼팅',pu,v=>v==null?'-':v.toFixed(2),true)+(dr.length>=2?box('드라이버 평균 거리',dr,v=>fmt(v),false):'');
+}
+/* 클럽별 좌우: 그린 쪽 선 기준 공이 떨어진 자리의 옆 거리(오른쪽 +) */
+function sideStats(rounds){
+  const by={},pen={};
+  for(const r of rounds)for(const k in r.holes){const h=r.holes[k],G=h.cup||h.green;
+    segs(h).forEach((g,i)=>{const c=g.s.club;
+      shotPens(h,i).forEach(p=>{const e=pen[c]=pen[c]||{L:0,R:0};if(p.side)e[p.side]++});
+      if(!G||!g.to||c==='PT'||g.d==null||g.d<30||shotPens(h,i).length)return;
+      const o=g.s,cl=Math.cos(o.lat*Math.PI/180),vx=(G.lon-o.lon)*cl*111320,vy=(G.lat-o.lat)*111320,L=Math.hypot(vx,vy);if(L<30)return;
+      const wx=(g.to.lon-o.lon)*cl*111320,wy=(g.to.lat-o.lat)*111320,lat=-(vx*wy-vy*wx)/L;
+      (by[c]=by[c]||[]).push(lat)})}
+  return{by,pen};
+}
+function sideHTML(rounds){
+  const {by,pen}=sideStats(rounds),order=allClubs().map(c=>c[0]),cs=Array.from(new Set(Object.keys(by).concat(Object.keys(pen)))).filter(c=>(by[c]||[]).length>=1||pen[c]).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  if(!cs.length)return '<p class="muted" style="margin:0">라운드를 기록하면 클럽마다 공이 왼쪽·오른쪽 어느 쪽으로 많이 가는지 여기에 나와요.</p>';
+  const lim=40,pos=v=>50+Math.max(-1,Math.min(1,v/lim))*50;
+  return '<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 116px;gap:8px;font-size:11px;color:var(--mut)"><span></span><span style="display:flex;justify-content:space-between"><span>◀ 왼쪽 40m</span><span>오른쪽 40m ▶</span></span><span></span></div>'+cs.map(c=>{
+    const a=by[c]||[],m=avgv(a),sd=a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)):0,pe=pen[c],
+      l=a.filter(v=>v<-5).length,rr=a.filter(v=>v>5).length,
+      dir=m==null?'-':Math.abs(m)<3?'거의 똑바로':(m>0?'오른쪽':'왼쪽')+' '+fmt(Math.abs(m));
+    return `<div class="side"><b>${esc(c)}</b><div class="tr" role="img" aria-label="${esc(cName(c))} 평균 ${esc(dir)}"><i></i>${m!=null?`<s style="left:${pos(m-sd)}%;width:${pos(m+sd)-pos(m-sd)}%"></s><u style="left:${pos(m)}%"></u>`:''}</div><div class="v">${m!=null?`<b>${esc(dir)}</b><small>${a.length}샷 · 왼 ${l} / 오 ${rr}</small>`:'<b>-</b>'}${pe&&(pe.L||pe.R)?`<small>OB·해저드 왼 ${pe.L} / 오 ${pe.R}</small>`:''}</div></div>`}).join('');
+}
 function renderStats(){
   const by={};let rounds=0,sum=0,pts=0,holes=0;
   for(const r of S.rounds){const t=totals(r);if(t.n>=9){rounds++;sum+=t.s*18/t.n;pts+=t.p*18/t.n}holes+=t.n;
     for(const k in r.holes){const hh=r.holes[k];segs(hh).forEach((g,i)=>{if(g.d!=null&&g.s.club!=='PT'&&!shotPens(hh,i).length)(by[g.s.club]=by[g.s.club]||[]).push(g.d)})}}
   $('sPen').innerHTML=penSummary(S.rounds);
+  const K=kpiOf(S.rounds),pa=v=>{const a=avgv(K.by[v]);return a==null?'-':sgn(a)};
+  $('sKpi').innerHTML=K.n?[[pct(K.gir,K.n),'그린 적중률 (GIR)',`${K.gir}/${K.n}홀`],[pct(K.save,K.ng),'파 세이브율',`${K.save}/${K.ng}홀`],[(K.putts/K.n).toFixed(2),'홀당 퍼팅',K.gir?`GIR 홀 ${(K.gp/K.gir).toFixed(2)}`:''],[pct(K.three,K.n),'3퍼트 이상',`${K.three}홀`],[pa(3),'파 3 평균',`${K.by[3].length}홀`],[pa(4),'파 4 평균',`${K.by[4].length}홀`],[pa(5),'파 5 평균',`${K.by[5].length}홀`]]
+    .map((x,i)=>`<div${i>=4?' class="k3"':''}><b>${x[0]}</b><small>${x[1]}</small>${x[2]?`<em>${x[2]}</em>`:''}</div>`).join(''):'<p class="muted" style="grid-column:1/-1;margin:0">퍼팅까지 기록한 홀이 생기면 지표가 나와요.</p>';
+  $('sTrend').innerHTML=trendHTML(S.rounds);
+  $('sSide').innerHTML=sideHTML(S.rounds);
   $('sSum').innerHTML=`<div><b>${S.rounds.length}</b><small>라운드</small></div><div><b>${holes}</b><small>홀</small></div><div><b>${rounds?Math.round(sum/rounds):'-'}</b><small>평균 타수*</small></div><div><b>${rounds?(pts/rounds).toFixed(1):'-'}</b><small>평균 퍼팅*</small></div>`;
   const order=allClubs().map(c=>c[0]);
   const rows=Object.keys(by).sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(c=>{const a=by[c].slice().sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/a.length,mid=a[Math.floor(a.length/2)];return{c,n:a.length,avg,max:a[a.length-1],mid}});
