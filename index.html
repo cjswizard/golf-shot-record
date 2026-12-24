@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-23.20">
+<meta name="app-version" content="2026-12-24.1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -184,6 +184,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}.sum b{display:block;font-size:22px;color:var(--g)}.sum small{color:var(--mut);font-size:12px}
+.cedit{min-height:0;padding:2px 6px;margin:-2px 0;border:0;border-radius:6px;background:#eef4f0;color:var(--g);font:inherit;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
 .shotlist div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 </style>
 <section id="v-detail" class="view">
@@ -842,7 +843,8 @@ function onPos(){
     layMe.html(me.lat,me.lon,'<div class="me"></div>',{z:10})}
   $('iGpsL').textContent=S.tapMode&&manual?'지정 위치':'GPS 정확도';
   $('iGps').textContent=me?(S.tapMode&&manual?'탭':'±'+Math.round(me.acc)+'m'):'찾는 중';
-  const lastPt=h.green||h.shots[h.shots.length-1];
+  /* 홀아웃했거나 아직 샷이 없으면 표시하지 않음 */
+  const lastPt=h.green&&h.putts>0?null:h.green||h.shots[h.shots.length-1];
   $('iFrom').textContent=me&&lastPt?fmt(hav(lastPt,me)):'-';
   $('iGreen').textContent=me&&h.target?fmt(hav(me,h.target)):'-';
   const gu=S.showAlt&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
@@ -854,7 +856,12 @@ mapR.on('click',(la,lo)=>{if(!S.tapMode)return;manual={lat:la,lon:lo,acc:0,t:Dat
 
 $('clubs').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
-  const c=b.dataset.c,r=active(),n=r.cur,h=H(r,n);
+  const c=b.dataset.c,r=active();let h=H(r,r.cur);
+  /* 홀아웃한 홀에서 퍼터 말고 다른 클럽을 누르면 → 다음 홀 티샷으로 기록 */
+  if(c!=='PT'&&h.green&&h.putts>0){
+    const nx=stepHole(r,1);if(nx>18&&!r.holes[nx])return toast('마지막 홀이에요. 다음 홀 버튼으로 라운드를 마치세요');
+    adHold();r.cur=nx;h=H(r,nx);save();renderRound();newBlock(r);toast(`${courseLbl(r,nx)} ${inCourse(nx)}번 홀로 넘어갔어요`);
+  }
   /* 두 번째 퍼팅부터는 위치가 필요 없음 */
   if(c==='PT'&&h.green){h.putts++;h.log.push('P');toast(`퍼팅 ${h.putts}개`);buzz();save();renderRound();return}
   b.disabled=true;
@@ -864,7 +871,7 @@ $('clubs').onclick=async e=>{
   if(p.alt!=null)pt.al={v:Math.round(p.alt*10)/10,a:p.altAcc==null?null:Math.round(p.altAcc),lat:p.lat,lon:p.lon};
   if(c==='PT'){if(!h.green){h.green=pt;h.log.push('G')}else h.log.push('P');h.putts++;toast(`퍼팅 ${h.putts}개`)}
   else{h.shots.push(Object.assign({club:c},pt));h.log.push('S');if(h.shots.length===1)matchHole(r,h,pt);
-    const prev=h.shots[h.shots.length-2];toast(prev?`${cName(c)} 저장 · 직전 샷 ${fmt(hav(prev,pt))}`:`${cName(c)} 티샷 위치 저장`)}
+    const prev=h.shots[h.shots.length-2];toast(prev&&c!=='DR'?`${cName(c)} 저장 · 직전 샷 ${fmt(hav(prev,pt))}`:`${cName(c)} ${prev?'':'티샷 '}위치 저장`)}
   if(p.acc>25)toast(`GPS 오차가 커요 (±${Math.round(p.acc)}m). 지도에서 핀을 끌어 고칠 수 있어요`);
   buzz();save();renderRound();drawRound(false,'last');mapR.keepIn(pt.lat,pt.lon);
 };
@@ -936,7 +943,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. ${esc(cName(g.s.club))}${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${S.showAlt&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${S.showAlt&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   $('dPen').innerHTML=penSummary([r]);
   const t=totals(r);
   $('dSum').innerHTML=`<div><b>${t.s}</b><small>타수</small></div><div><b>${t.n?(t.s-t.par>=0?'+':'')+(t.s-t.par):'-'}</b><small>파 대비</small></div><div><b>${t.p}</b><small>퍼팅</small></div><div><b>${t.n}</b><small>홀</small></div>`;
@@ -955,6 +962,13 @@ function drawDetail(fit,anim){
 }
 $('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){dHole=+b.dataset.h;renderDetail()}};
 function dStep(d){const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
+$('dShots').onclick=async e=>{
+  const b=e.target.closest('.cedit');if(!b)return;
+  const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole],s=h&&h.shots[+b.dataset.i];if(!s)return;
+  const ids=Array.from(new Set(S.bag.concat((S.custom||[])).filter(c=>c!=='PT').concat(s.club)));
+  const v=await choose(`${+b.dataset.i+1}번째 샷 클럽을 고르세요`,allClubs().filter(c=>ids.includes(c[0])).map(c=>({label:c[1],value:c[0],cls:c[0]===s.club?'pri':''})));
+  if(!v||v===s.club)return;s.club=v;save();renderDetail();toast(`${cName(v)}(으)로 바꿨어요`);
+};
 $('dPrev').onclick=()=>dStep(-1);$('dNext').onclick=()=>dStep(1);
 $('dPeek').onclick=()=>$('dHoles').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'});
 $('dBack').onclick=()=>show('hist');
