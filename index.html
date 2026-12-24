@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.4">
+<meta name="app-version" content="2026-12-24.5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -182,6 +182,21 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .dpeek{display:block;width:100%;min-height:44px;border-radius:0;background:#fff;color:var(--g);border-bottom:1px solid var(--line);font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
+.hfx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.hres{text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px #000;animation:hpop .45s cubic-bezier(.2,1.6,.4,1) both;transition:opacity .7s,transform .7s}
+.hres b{display:block;font:900 58px/1.05 Pretendard,sans-serif;letter-spacing:-1px}.hres small{display:inline-block;margin-top:6px;font:700 15px Pretendard,sans-serif;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px}
+.hres.birdie b{color:#7fe3ff}.hres.eagle b{color:#ffd23f}.hres.alba b{color:#ffb3ff}.hres.hio b{color:#ffd23f;font-size:66px}.hres.over b{color:#fff}
+.hres.gone{opacity:0;transform:scale(.85)}.hres.still{animation:none}
+@keyframes hpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+.flyer{position:absolute;left:-90px;top:70%;animation:fly 3.2s ease-in-out forwards}.flyer span{display:inline-block;font-size:44px;animation:flap .22s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.flyer.b2{top:78%;animation-delay:.35s}.flyer.b2 span{font-size:32px}
+.flyer.eg span{font-size:64px;animation:glide .6s ease-in-out infinite alternate}.flyer.eg{animation-duration:3.6s}
+.flyer.ab{animation-duration:4s;top:60%}.flyer.ab .wing{transform-origin:80px 30px;animation:wflap .5s ease-in-out infinite alternate}
+@keyframes fly{0%{transform:translate(0,0)}30%{transform:translate(calc(30vw + 30px),-60px)}60%{transform:translate(calc(60vw + 40px),-10px)}100%{transform:translate(calc(100vw + 180px),-140px)}}
+@keyframes flap{from{transform:scaleX(1)}to{transform:scaleX(.35)}}@keyframes glide{from{transform:translateY(-4px) rotate(-4deg)}to{transform:translateY(4px) rotate(3deg)}}
+@keyframes wflap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+.burst{position:absolute;width:0;height:0}.burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;animation:boom 1.3s ease-out forwards;box-shadow:0 0 6px currentColor}
+@keyframes boom{0%{transform:translate(0,0) scale(1.2);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 40px)) scale(.4);opacity:0}}
 .rec{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.rec:last-child{border-bottom:0}
 .rec i{font-style:normal;font-size:24px;width:32px;text-align:center}.rec b{display:block;color:var(--g)}.rec small{color:var(--mut)}.rec .v{margin-left:auto;font-weight:800;font-size:18px;color:var(--g);text-align:right}
 .hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.hgrid div{background:#f4f7f5;border-radius:10px;padding:8px;text-align:center}.hgrid b{display:block;font-size:18px;color:var(--g)}.hgrid small{color:var(--mut);font-size:12px}
@@ -195,7 +210,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 <section id="v-detail" class="view">
   <div class="top"><button id="dBack" aria-label="뒤로">←</button><h1 id="dTitle">라운드</h1></div>
   <div class="body" style="padding:0" id="dBody">
-    <div class="dmap"><div id="mapD"></div><div class="dbadge" id="dBadge"></div>
+    <div class="dmap"><div id="mapD"></div><div class="hfx" id="dFx" aria-live="polite"></div><div class="dbadge" id="dBadge"></div>
       <button class="harr l" id="dPrev" type="button" aria-label="이전 홀">‹</button><button class="harr r" id="dNext" type="button" aria-label="다음 홀">›</button>
       <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button></div>
     <button class="dpeek" id="dPeek" type="button">▼ 아래로 내려 이 홀 기록 보기</button>
@@ -663,12 +678,12 @@ function drawHole(m,g,h,editable,onEdit,anim,cup){
     g.html(f.arc.mid[0],f.arc.mid[1],`<span class="dlab">${esc(fmt(f.d))}</span>`,{z:7})};
   const todo=!anim||RM()?[]:anim==='last'?fly.slice(-1):fly;
   fly.filter(f=>!todo.includes(f)).forEach(finish);
-  if(!todo.length){rest.forEach(p=>p());greenPart();return}
+  if(!todo.length){rest.forEach(p=>p());greenPart();m._done&&m._done();return}
   const f0=todo.find(f=>!f.skip)||{a:[0,0]};
   const shadow=g.html(f0.a[0],f0.a[1],'<i class="bshadow"></i>',{z:8}),ball=g.html(f0.a[0],f0.a[1],'<i class="ball"></i>',{z:9});
   ball.el.style.visibility=shadow.el.style.visibility='hidden';
   let k=0,t0=null;
-  const next=()=>{k++;t0=null;if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),350);ball.rm();shadow.rm();rest.forEach(p=>p());greenPart()};
+  const next=()=>{k++;t0=null;if(k<todo.length)return setTimeout(()=>requestAnimationFrame(step),350);ball.rm();shadow.rm();rest.forEach(p=>p());greenPart();m._done&&m._done()};
   const step=ts=>{
     if(m._tok!==tok)return;
     const f=todo[k];
@@ -1024,7 +1039,32 @@ function renderDetail(){
   $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${S.showAlt&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   if($('v-detail').classList.contains('on'))drawDetail(true,'all');
 }
+/* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
+const ALBA='<svg viewBox="0 0 160 60" width="150" height="56" aria-hidden="true"><g class="wing"><path d="M80 30 C60 18 35 14 4 20 C30 24 55 30 72 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M4 20 C14 20 22 21 28 22 L20 25 Z" fill="#2b2b2b"/><path d="M80 30 C100 18 125 14 156 20 C130 24 105 30 88 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M156 20 C146 20 138 21 132 22 L140 25 Z" fill="#2b2b2b"/></g><ellipse cx="80" cy="34" rx="16" ry="7" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><circle cx="97" cy="31" r="5" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M101 30 L112 32 L101 33 Z" fill="#f2c14e" stroke="#a8862f" stroke-width=".8"/><circle cx="98.5" cy="30" r="1" fill="#222"/><path d="M64 34 L52 37 L64 37 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.2"/></svg>';
+function holeName(h){const n=hStrokes(h),d=n-(h.par||4);
+  if(n===1)return{t:'홀인원',k:'hio'};if(d<=-3)return{t:'알바트로스',k:'alba'};if(d===-2)return{t:'이글',k:'eagle'};if(d===-1)return{t:'버디',k:'birdie'};
+  return{t:['파','보기','더블 보기','트리플 보기'][d]||`+${d}`,k:d===0?'par':'over'}}
+let fxT=[];
+function clearFx(){fxT.forEach(clearTimeout);fxT=[];const f=$('dFx');if(f)f.innerHTML=''}
+function holeFx(h){
+  clearFx();if(!h||!(h.putts>0||hStrokes(h)===1))return;
+  const f=$('dFx'),R=holeName(h),d=hStrokes(h)-(h.par||4),rm=RM();
+  f.innerHTML=`<div class="hres ${R.k}${rm?' still':''}"><b>${R.t}</b><small>Par ${h.par||4} · ${hStrokes(h)}타${d?` (${d>0?'+':''}${d})`:''}</small></div>`;
+  if(!rm){
+    if(R.k==='birdie')f.insertAdjacentHTML('beforeend','<div class="flyer bf"><span>🦋</span></div><div class="flyer bf b2"><span>🦋</span></div>');
+    else if(R.k==='eagle')f.insertAdjacentHTML('beforeend','<div class="flyer eg"><span>🦅</span></div>');
+    else if(R.k==='alba')f.insertAdjacentHTML('beforeend',`<div class="flyer ab">${ALBA}</div>`);
+    else if(R.k==='hio'){const col=['#ffd23f','#ff5d5d','#5dd3ff','#8cff6a','#ff9df2','#ffffff'];
+      for(let j=0;j<7;j++)fxT.push(setTimeout(()=>{const b=document.createElement('div');b.className='burst';b.style.left=(15+Math.random()*70)+'%';b.style.top=(12+Math.random()*45)+'%';
+        b.innerHTML=Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2,r=60+Math.random()*50;return`<i style="--dx:${(Math.cos(a)*r).toFixed(0)}px;--dy:${(Math.sin(a)*r).toFixed(0)}px;background:${col[(i+j)%col.length]}"></i>`}).join('');
+        f.appendChild(b);fxT.push(setTimeout(()=>b.remove(),1400))},j*420))}
+  }
+  /* 지도를 가리지 않게 잠시 뒤 사라짐 */
+  fxT.push(setTimeout(()=>{const x=f.querySelector('.hres');if(x)x.classList.add('gone')},R.k==='hio'?4200:3200));
+  fxT.push(setTimeout(()=>{f.innerHTML=''},R.k==='hio'?5000:4000));
+}
 function drawDetail(fit,anim){
+  clearFx();mapD._done=anim?()=>holeFx(S.rounds.find(x=>x.id===dId)?.holes[dHole]):null;
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
   if(fit){const g=h&&(h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
