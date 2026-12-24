@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.9">
+<meta name="app-version" content="2026-12-24.10">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -183,6 +183,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .dpeek{display:block;width:100%;min-height:44px;border-radius:0;background:#fff;color:var(--g);border-bottom:1px solid var(--line);font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
+.cupb{position:absolute;right:8px;bottom:12px;z-index:8;min-height:40px;padding:0 12px;border-radius:999px;background:#fff;color:var(--g);border:2px solid var(--g);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cupb.on{background:#ffd23f;border-color:#0b2219;color:#0b2219}
 .hfx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .hres{text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px #000;animation:hpop .45s cubic-bezier(.2,1.6,.4,1) both;transition:opacity .7s,transform .7s}
 .hres b{display:block;font:900 58px/1.05 Pretendard,sans-serif;letter-spacing:-1px}.hres small{display:inline-block;margin-top:6px;font:700 15px Pretendard,sans-serif;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:999px}
@@ -213,7 +215,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
   <div class="body" style="padding:0" id="dBody">
     <div class="dmap"><div id="mapD"></div><div class="hfx" id="dFx" aria-live="polite"></div><div class="dbadge" id="dBadge"></div>
       <button class="harr l" id="dPrev" type="button" aria-label="이전 홀">‹</button><button class="harr r" id="dNext" type="button" aria-label="다음 홀">›</button>
-      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button></div>
+      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button><button class="cupb" id="dCup" type="button" hidden></button></div>
     <button class="dpeek" id="dPeek" type="button">▼ 아래로 내려 이 홀 기록 보기</button>
     <div class="chips" id="dHoles"></div>
     <div style="padding:14px">
@@ -957,9 +959,10 @@ $('cNext').onclick=async()=>{
     if(v==='in'){
       /* 홀컵 위치: 공을 꺼내러 홀컵 옆에 있을 지금 위치 → 없으면 알고 있는 그린 위치 */
       const last=h.shots[h.shots.length-1],me=S.tapMode?manual:pos,L=learned(r,r.cur);
-      let cp=me&&(S.tapMode||((me.acc||99)<=30&&hav(me,last)<450))&&hav(me,last)>1?{lat:me.lat,lon:me.lon}:null;
+      const minD=h.shots.length===1?50:1.5;/* 홀인원은 티에서 50m 넘게 떨어진 곳이어야 홀컵으로 봄 */
+      let cp=me&&(S.tapMode||((me.acc||99)<=30&&hav(me,last)<450))&&hav(me,last)>minD?{lat:me.lat,lon:me.lon}:null;
       if(!cp)cp=h.target||(L&&L.green)||null;
-      if(!cp){toast(S.tapMode?'지도에서 홀컵 자리를 탭한 뒤 다음 홀을 다시 누르세요':'위치를 아직 못 잡았어요. 홀컵 옆에서 다시 눌러 주세요');return}
+      if(!cp){toast(S.tapMode?'지도에서 홀컵 자리를 탭한 뒤 다음 홀을 다시 누르세요':'홀컵 옆으로 가서 다시 눌러 주세요 (나중에 기록 보기 → 샷 보기에서 지정해도 돼요)');return}
       h.cup={lat:cp.lat,lon:cp.lon};h.log.push('H');if(S.tapMode)manual=null;save();
       toast(h.shots.length===1?'🎉 홀인원!':'🎉 칩인! 마지막 샷 궤적을 홀컵까지 그렸어요');
     }
@@ -1118,16 +1121,25 @@ function holeFx(h){
   fxT.push(setTimeout(()=>{const x=f.querySelector('.hres');if(x)x.classList.add('gone')},R.k==='hio'?4200:3200));
   fxT.push(setTimeout(()=>{f.innerHTML=''},R.k==='hio'?5000:4000));
 }
+/* 퍼팅 없이 끝난 홀(칩인·홀인원)은 지도를 눌러 홀컵 위치를 정할 수 있음 */
+let cupPick=false;
+function cupBtn(h){const b=$('dCup'),ok=h&&played(h)&&!h.putts&&!h.green;b.hidden=!ok;cupPick=cupPick&&ok;b.classList.toggle('on',cupPick);
+  if(ok)b.textContent=cupPick?'지도에서 홀컵을 누르세요 · 취소':h.cup?'📍 홀컵 위치 고치기':'📍 홀컵 위치 정하기'}
+$('dCup').onclick=()=>{const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole];cupPick=!cupPick;cupBtn(h);if(cupPick)toast(h.shots.length===1?'홀인원이 들어간 홀컵 자리를 지도에서 누르세요':'칩인이 들어간 홀컵 자리를 지도에서 누르세요')};
+$('mapD').addEventListener('click',e=>{
+  if(!cupPick||e.target.closest('button'))return;const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole];if(!h)return;
+  const[la,lo]=mapD.cl(e.clientX,e.clientY);h.cup={lat:la,lon:lo};cupPick=false;save();toast(`홀컵 위치를 정했어요 · ${cName(h.shots[h.shots.length-1].club)} ${fmt(hav(h.shots[h.shots.length-1],h.cup))}`);
+  renderSum();renderDetail()});
 function drawDetail(fit,anim){
-  clearFx();
+  clearFx();cupBtn(S.rounds.find(x=>x.id===dId)?.holes[dHole]);
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
   if(fit){const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
     if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
   if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear();
 }
-$('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){dHole=+b.dataset.h;renderDetail()}};
-function dStep(d){const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
+$('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){cupPick=false;dHole=+b.dataset.h;renderDetail()}};
+function dStep(d){cupPick=false;const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
 $('dShots').onclick=async e=>{
   const b=e.target.closest('.cedit');if(!b)return;
   const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole],s=h&&h.shots[+b.dataset.i];if(!s)return;
