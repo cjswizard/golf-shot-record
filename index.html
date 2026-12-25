@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.10">
+<meta name="app-version" content="2026-12-25.11">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -185,6 +185,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
 .shareb{bottom:60px;background:var(--y);color:var(--g)}
+.recb{bottom:110px}
+/* 녹화용 화면: 지도만 화면 가득, 버튼·안내 숨김 */
+body.recm{overflow:hidden}
+body.recm #v-detail .dmap{position:fixed;inset:0;z-index:70;background:#0f3d2e}
+body.recm #mapD{height:100vh!important;height:100dvh!important}
+body.recm #v-detail .dmap>button,body.recm .mctl,body.recm #dBadge{display:none!important}
+.rech{position:fixed;left:0;right:0;top:0;z-index:75;padding:calc(env(safe-area-inset-top) + 18px) 20px 34px;background:linear-gradient(rgba(8,30,22,.9),rgba(8,30,22,0));color:#fff;pointer-events:none}
+.rech .ap{color:var(--y);font:800 15px Pretendard,sans-serif}.rech .cn{font:800 26px/1.2 Pretendard,sans-serif;margin-top:4px}.rech .hn{font:700 18px Pretendard,sans-serif;color:#e9f3ec;margin-top:2px}
+.recf{position:fixed;left:0;right:0;bottom:0;z-index:75;padding:40px 20px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(rgba(8,30,22,0),rgba(8,30,22,.92));color:#fff;pointer-events:none;opacity:0;transition:opacity .6s}
+.recf.on{opacity:1}.recf b{font:900 30px Pretendard,sans-serif}.recf small{display:block;color:#cfe0d6;font:600 15px Pretendard,sans-serif;margin-top:4px}
+.recc{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;color:#fff;font:900 120px Pretendard,sans-serif;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
+.rece{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,30,22,0);color:#fff;text-align:center;opacity:0;transition:opacity .8s,background .8s;pointer-events:none}
+.rece.on{opacity:1;background:rgba(8,30,22,.72)}.rece b{font:900 54px Pretendard,sans-serif;color:var(--y)}.rece span{font:700 20px Pretendard,sans-serif}.rece small{font:600 15px Pretendard,sans-serif;color:#cfe0d6}
+.rect{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:85;background:rgba(255,255,255,.92);color:var(--g);border-radius:999px;padding:8px 14px;font:700 13px Pretendard,sans-serif;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}.rect.on{opacity:1}
 .shm{position:fixed;inset:0;z-index:60;background:rgba(6,20,14,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .shm .stage{height:min(68vh,calc((100vw - 32px)*16/9));aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.5);background:#0f3d2e}
 .shm .stage>*{width:100%;height:100%;display:block}
@@ -237,7 +251,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
   <div class="body" style="padding:0" id="dBody">
     <div class="dmap"><div id="mapD"></div><div class="hfx" id="dFx" aria-live="polite"></div><div class="dbadge" id="dBadge"></div>
       <button class="harr l" id="dPrev" type="button" aria-label="이전 홀">‹</button><button class="harr r" id="dNext" type="button" aria-label="다음 홀">›</button>
-      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button><button class="replay shareb" id="dShare" type="button">📤 이 홀 공유</button><button class="cupb" id="dCup" type="button" hidden></button></div>
+      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button><button class="replay shareb" id="dShare" type="button">📤 이 홀 공유</button><button class="replay recb" id="dRec" type="button">🎥 녹화용 화면</button><button class="cupb" id="dCup" type="button" hidden></button></div>
     <button class="dpeek" id="dPeek" type="button">▼ 아래로 내려 이 홀 기록 보기</button>
     <div class="chips" id="dHoles"></div>
     <div style="padding:14px">
@@ -562,9 +576,9 @@ KMap.prototype={
     if(pts.length===1)return this.view(pts[0][0],pts[0][1],lv1||2);
     const W=this.w.clientWidth,Hh=this.w.clientHeight;if(!W||!Hh)return;this.setZs(1);
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(p=>{const q=this.scr(p);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
-    const f=Math.max((x1-x0)/Math.max(60,W-110),(y1-y0)/Math.max(60,Hh-120),1e-6),c=this.sll((x0+x1)/2,(y0+y1)/2);
+    const pt=this.padT||0,pb=this.padB||0,f=Math.max((x1-x0)/Math.max(60,W-110),(y1-y0)/Math.max(60,Hh-120-pt-pb),1e-6),c0=this.sll((x0+x1)/2,(y0+y1)/2);
     const L0=this.k.getLevel(),L=Math.max(1,Math.min(14,L0+Math.ceil(Math.log2(f)-1e-9)));
-    this.k.setLevel(L);this.k.setCenter(LL(c[0],c[1]));
+    this.k.setLevel(L);this.k.setCenter(LL(c0[0],c0[1]));if(pt||pb)this.panScr(0,(pt-pb)/2);
     /* 카카오는 배율이 2배 단위라, 남는 여백만큼 살짝 더 키워 화면을 채움 */
     if(stretch)this.setZs(Math.min(1.6,Math.max(1,1/(f*Math.pow(2,L0-L)))));
   },
@@ -1282,13 +1296,13 @@ $('mapD').addEventListener('click',e=>{
   if(!cupPick||e.target.closest('button'))return;const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole];if(!h)return;
   const[la,lo]=mapD.cl(e.clientX,e.clientY);h.cup={lat:la,lon:lo};cupPick=false;save();toast(`홀컵 위치를 정했어요 · ${cName(h.shots[h.shots.length-1].club)} ${fmt(hav(h.shots[h.shots.length-1],h.cup))}`);
   renderSum();renderDetail()});
-let dMove=false;
+let dMove=false,recDone=null;
 function drawDetail(fit,anim){
   clearFx();cupBtn(S.rounds.find(x=>x.id===dId)?.holes[dHole]);
-  {const hh=S.rounds.find(x=>x.id===dId)?.holes[dHole];$('dShare').hidden=!(hh&&played(hh))}
+  {const hh=S.rounds.find(x=>x.id===dId)?.holes[dHole];$('dShare').hidden=$('dRec').hidden=!(hh&&played(hh))}
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
-  const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear()};
+  const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>{holeFx(h);if(recDone)recDone(h)}:null);else layD.clear()};
   if(mapD._gl)mapD._gl(true);
   if(fit){const doFit=()=>{const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
       if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)};
@@ -1426,6 +1440,40 @@ async function shareHole(){
   requestAnimationFrame(loop);
 }
 $('dShare').onclick=shareHole;
+/* ---------- 녹화용 화면: 폰의 화면 녹화를 켜고, 깔끔한 화면에서 이 홀 샷을 재생 ---------- */
+function recMode(){
+  const r=S.rounds.find(x=>x.id===dId),n=dHole,h=r&&r.holes[n];if(!h||!played(h))return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  const box=document.createElement('div');box.className='shm';
+  box.innerHTML=`<p style="font-size:20px">🎥 녹화용 화면</p><p style="font-weight:500;line-height:1.6;max-width:340px">먼저 폰의 <b>화면 녹화</b>를 켜 주세요.<br><small>${ios?'아이폰: 화면 오른쪽 위에서 쓸어내려 제어 센터 → ⏺ 화면 기록':'갤럭시: 화면 위에서 두 번 쓸어내려 빠른 설정 → 화면 녹화'}</small><br><br>녹화를 켠 뒤 <b>시작</b>을 누르면 3초 뒤 이 홀 샷이 재생돼요. 다 끝나면 녹화를 멈추고 화면을 눌러 돌아오세요. 영상은 사진첩에 저장돼요.</p><div class="bt"><button class="pri" id="rcGo">시작</button><button id="rcX">취소</button></div>`;
+  document.body.appendChild(box);box.querySelector('#rcX').onclick=()=>box.remove();
+  box.querySelector('#rcGo').onclick=()=>{box.remove();
+    const dt=new Date(r.date),dd=hStrokes(h)-(h.par||4),R=holeName(h);
+    const els=[];const add=(c,html)=>{const e=document.createElement('div');e.className=c;e.innerHTML=html;document.body.appendChild(e);els.push(e);return e};
+    document.body.classList.add('recm');
+    add('rech',`<div class="ap">⛳ 골프차곡 · ${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}</div><div class="cn">${esc(r.course)}</div><div class="hn">${esc(courseLbl(r,n))} ${inCourse(n)}번 홀 · Par ${h.par||4}</div>`);
+    const foot=add('recf',`<b>${hStrokes(h)}타 ${dd?`(${dd>0?'+':''}${dd})`:'(E)'}</b> <span style="font:700 17px Pretendard,sans-serif;color:#cfe0d6">퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</span><small>${segs(h).filter(g=>g.d).map(g=>`${esc(cName(g.s.club))} ${fmt(g.d)}`).join(' · ')}</small>`);
+    const cd=add('recc','3'),endC=add('rece',`<b>${R.t}</b><span>${esc(r.course)} ${inCourse(n)}번 홀</span><small>골프차곡으로 기록했어요</small>`),tip=add('rect','녹화를 멈춘 뒤 화면을 눌러 돌아가세요');
+    let tm=[],over=false;
+    const exit=()=>{if(over)return;over=true;tm.forEach(clearTimeout);recDone=null;els.forEach(e=>e.remove());document.body.classList.remove('recm');removeEventListener('pointerup',tap,true);
+      setTimeout(()=>{sizeD();mapD.relayout();drawDetail(true,false)},50)};
+    const tap=e=>{if(Date.now()-t0>800){e.stopPropagation();e.preventDefault();exit()}};const t0=Date.now();
+    addEventListener('pointerup',tap,true);
+    /* 화면 크기가 바뀐 지도를 다시 맞추고, 궤적 없이 먼저 보여 줌 */
+    setTimeout(()=>{mapD.relayout();clearFx();if(mapD._3dStop)mapD._3dStop();mapD._tok=(mapD._tok||0)+1;mapD._redraw=null;layD.clear();mapD.padT=130;mapD.padB=110;
+      const pts=[];h.shots.forEach(q=>pts.push([q.lat,q.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,n,h);if(cp)pts.push([cp.lat,cp.lon]);
+      const g=h.cup||h.green||h.shots[h.shots.length-1],t=h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);if(pts.length)mapD.fit(pts,2,true);mapD.padT=mapD.padB=0;layD.clear()},80);
+    [['2',1000],['1',2000]].forEach(([v,d])=>tm.push(setTimeout(()=>cd.textContent=v,d)));
+    tm.push(setTimeout(()=>{cd.remove();
+      recDone=()=>{recDone=null;const big=/birdie|eagle|alba|hio/.test(R.k);
+        tm.push(setTimeout(()=>foot.classList.add('on'),400));
+        tm.push(setTimeout(()=>endC.classList.add('on'),big?6200:3600));
+        tm.push(setTimeout(()=>tip.classList.add('on'),(big?6200:3600)+2200))};
+      drawDetail(false,'all')},3000));
+  };
+}
+$('dRec').onclick=recMode;
+
 $('dPrev').onclick=()=>dStep(-1);$('dNext').onclick=()=>dStep(1);
 $('dPeek').onclick=()=>$('dHoles').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'});
 $('dBack').onclick=()=>{renderSum();show('sum')};
