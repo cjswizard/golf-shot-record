@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.5">
+<meta name="app-version" content="2026-12-25.7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -195,6 +195,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .hres.gone{opacity:0;transform:scale(.85)}.hres.still{animation:none}
 @keyframes hpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 .flyer{position:absolute;left:-90px;top:var(--y,70%);animation:fly var(--d,3.2s) ease-in-out var(--w,0s) both}.flyer.rev{left:auto;right:-90px;animation-name:flyR}.flyer.rev .m{transform:scaleX(-1)}
+/* 독수리 그림은 왼쪽을 보고 있어서, 나는 방향을 보게 반대로 뒤집음 */
+.flyer.eg .m{transform:scaleX(-1)}.flyer.eg.rev .m{transform:none}
 .flyer span{display:inline-block;animation:flap .22s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .flyer.eg span{animation:glide .6s ease-in-out infinite alternate}
 .flyer.ab .wing{transform-origin:80px 30px;animation:wflap .5s ease-in-out infinite alternate}.flyer.ab svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
@@ -748,7 +750,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup,done){
 /* ---------- 입체 보기 ----------
    지도 화면을 CSS 3D로 비스듬히 눕히고(지도 사진은 읽지 않음), 공의 길은 따로 3D 좌표로 계산해 그 위에 그림 */
 function fly3D(m,todo,alive,flagAt,end){
-  const C=Object.assign({A:58,SP:14,ZM:.9,DY:0,FY:.9,OY:.08,OX:-.35,P:1.15,H:3.6},window.__3D||{}),w=m.w,W=w.clientWidth,Hh=w.clientHeight,inn=m.inn,A=C.A,SP=C.SP,ZM=C.ZM,DY=Hh*C.DY,P=Hh*C.P,fx=W/2,fy=Hh*C.FY,ox=W*C.OX,oy=Hh*C.OY;
+  const C=Object.assign({A:58,SP:14,ZM:.9,DY:-.18,FY:.9,OY:.08,OX:-.35,P:1.15,H:3.6},window.__3D||{}),w=m.w,W=w.clientWidth,Hh=w.clientHeight,inn=m.inn,A=C.A,SP=C.SP,ZM=C.ZM,DY=Hh*C.DY,P=Hh*C.P,fx=W/2,fy=Hh*C.FY,ox=W*C.OX,oy=Hh*C.OY;
   m.setBig(3.2);const base=inn.style.transform||'';
   const ov=document.createElement('div');ov.className='v3d';
   ov.innerHTML=`<svg class="v3s" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-hidden="true"></svg><div class="v3l"></div>`;w.appendChild(ov);
