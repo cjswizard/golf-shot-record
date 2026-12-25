@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.2">
+<meta name="app-version" content="2026-12-25.3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -1113,6 +1113,10 @@ function renderDetail(){
 }
 /* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
 const ALBA='<svg viewBox="0 0 160 60" width="150" height="56" aria-hidden="true"><g class="wing"><path d="M80 30 C60 18 35 14 4 20 C30 24 55 30 72 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M4 20 C14 20 22 21 28 22 L20 25 Z" fill="#2b2b2b"/><path d="M80 30 C100 18 125 14 156 20 C130 24 105 30 88 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M156 20 C146 20 138 21 132 22 L140 25 Z" fill="#2b2b2b"/></g><ellipse cx="80" cy="34" rx="16" ry="7" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><circle cx="97" cy="31" r="5" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M101 30 L112 32 L101 33 Z" fill="#f2c14e" stroke="#a8862f" stroke-width=".8"/><circle cx="98.5" cy="30" r="1" fill="#222"/><path d="M64 34 L52 37 L64 37 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.2"/></svg>';
+/* 나비: 날개 색을 여러 가지로 (노랑·빨강·검정·주황·파랑·흰색·분홍·보라) */
+const BFC=[['#ffd23f','#7a5a00'],['#e8443a','#5a0d08'],['#26262a','#000000'],['#ff8a1f','#5c2a00'],['#3d8bff','#0b2a66'],['#f4f4f0','#555555'],['#ff7ab8','#6b1f45'],['#9b5cff','#36176e']];
+function bfly(w,i){const[c,e]=BFC[i%BFC.length],sp=c==='#26262a'?'#ffffff':'rgba(255,255,255,.85)',z=w.toFixed(0);
+  return `<svg width="${z}" height="${(w*.82).toFixed(0)}" viewBox="0 0 60 50" aria-hidden="true"><g stroke="${e}" stroke-width="1.6" stroke-linejoin="round" fill="${c}"><path d="M29 22 C20 4 4 3 6 16 C8 26 20 26 29 25 Z"/><path d="M31 22 C40 4 56 3 54 16 C52 26 40 26 31 25 Z"/><path d="M29 27 C18 28 9 36 15 44 C21 49 27 39 29 30 Z"/><path d="M31 27 C42 28 51 36 45 44 C39 49 33 39 31 30 Z"/></g><g fill="${sp}"><circle cx="11" cy="12" r="2"/><circle cx="49" cy="12" r="2"/><circle cx="16" cy="41" r="1.6"/><circle cx="44" cy="41" r="1.6"/><circle cx="17" cy="9" r="1.2"/><circle cx="43" cy="9" r="1.2"/></g><ellipse cx="30" cy="26" rx="2.3" ry="12" fill="#2a2a2a"/><path d="M29 15 C27 8 24 6 21 5 M31 15 C33 8 36 6 39 5" stroke="#2a2a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`}
 function holeName(h){const n=hStrokes(h),d=n-(h.par||4);
   if(n===1)return{t:'홀인원',k:'hio'};if(d<=-3)return{t:'알바트로스',k:'alba'};if(d===-2)return{t:'이글',k:'eagle'};if(d===-1)return{t:'버디',k:'birdie'};
   return{t:['파','보기','더블 보기','트리플 보기'][d]||`+${d}`,k:d===0?'par':'over'}}
@@ -1125,10 +1129,10 @@ function holeFx(h){
   if(!rm){
     /* 여러 마리가 높이·크기·속도·방향을 달리해 날아감 */
     const rnd=(a,b)=>a+Math.random()*(b-a);
-    const flock=(n,cls,mk,o)=>Array.from({length:n},(_,i)=>{const r=Math.random()<.8?-rnd(30,230):rnd(20,90);
+    const flock=(n,cls,mk,o)=>Array.from({length:n},(_,i)=>{const k=i;const r=Math.random()<.8?-rnd(30,230):rnd(20,90);
       const d=rnd(o.d[0],o.d[1]),w=i%3===2?i*o.gap:-rnd(.05,.55)*d;/* 셋 중 둘은 이미 날고 있는 중에서 시작 → 처음부터 화면 가득 */
-      return `<div class="flyer ${cls}${i%2?' rev':''}" style="--y:${rnd(8,86).toFixed(0)}%;--d:${d.toFixed(2)}s;--w:${w.toFixed(2)}s;--r:${r.toFixed(0)}px"><div class="m">${mk(rnd(o.s[0],o.s[1]))}</div></div>`}).join('');
-    if(R.k==='birdie')f.insertAdjacentHTML('beforeend',flock(20,'bf',z=>`<span style="font-size:${z.toFixed(0)}px;animation-duration:${rnd(.15,.27).toFixed(2)}s">🦋</span>`,{s:[24,50],d:[3.4,4.8],gap:.07}));
+      return `<div class="flyer ${cls}${i%2?' rev':''}" style="--y:${rnd(8,86).toFixed(0)}%;--d:${d.toFixed(2)}s;--w:${w.toFixed(2)}s;--r:${r.toFixed(0)}px"><div class="m">${mk(rnd(o.s[0],o.s[1]),k)}</div></div>`}).join('');
+    if(R.k==='birdie')f.insertAdjacentHTML('beforeend',flock(24,'bf',(z,k)=>`<span style="animation-duration:${rnd(.15,.27).toFixed(2)}s">${bfly(z,k)}</span>`,{s:[30,58],d:[3.4,4.8],gap:.07}));
     else if(R.k==='eagle')f.insertAdjacentHTML('beforeend',flock(11,'eg',z=>`<span style="font-size:${z.toFixed(0)}px">🦅</span>`,{s:[44,84],d:[3.6,4.8],gap:.1}));
     else if(R.k==='alba')f.insertAdjacentHTML('beforeend',flock(9,'ab',z=>ALBA.replace('width="150" height="56"',`width="${z.toFixed(0)}" height="${(z*.373).toFixed(0)}"`),{s:[100,190],d:[4,5.2],gap:.14}));
     else if(R.k==='hio'){const col=['#ffd23f','#ff5d5d','#5dd3ff','#8cff6a','#ff9df2','#ffffff','#ffa63d'];
