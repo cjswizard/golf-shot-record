@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.9">
+<meta name="app-version" content="2026-12-25.10">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -114,8 +114,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .u{color:var(--blue)}.o{color:var(--red)}
 .spot{position:relative;width:0;height:0}
 .spot i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--g);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);box-sizing:border-box}
-.spot .pin{position:absolute;left:0;bottom:9px;transform:translateX(-50%);background:var(--g);color:#fff;border:2px solid #fff;border-radius:999px;font:700 12px/1 Pretendard,sans-serif;padding:5px 9px;box-shadow:0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
-.spot.tee i,.spot.tee .pin{background:var(--y);color:var(--g)}
+.spot .pin{position:absolute;left:0;bottom:9px;transform:translateX(-50%);background:var(--y);color:var(--g);border:2px solid #fff;border-radius:999px;font:700 12px/1 Pretendard,sans-serif;padding:5px 9px;box-shadow:0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
+.spot.tee i{background:var(--y);color:var(--g)}
+/* 클럽 이름은 노란 바탕, 거리는 진한 초록 바탕으로 구분 */
 .dlab.putt{transform:translate(12px,-50%);background:#fff;color:var(--g);display:inline-flex;align-items:center;gap:5px}
 .ball.putting{transform:scale(.75)}
 .pball{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid #0b2219}
@@ -183,6 +184,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .dpeek{display:block;width:100%;min-height:44px;border-radius:0;background:#fff;color:var(--g);border-bottom:1px solid var(--line);font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
 .chips button{flex:none;min-width:44px;padding:0 10px;background:#eef2ef}.chips button.on{background:var(--g);color:#fff}
+.shareb{bottom:60px;background:var(--y);color:var(--g)}
+.shm{position:fixed;inset:0;z-index:60;background:rgba(6,20,14,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.shm .stage{height:min(68vh,calc((100vw - 32px)*16/9));aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.5);background:#0f3d2e}
+.shm .stage>*{width:100%;height:100%;display:block}
+.shm p{color:#fff;margin:0;font-weight:700;text-align:center}.shm small{color:#cfe0d6;font-weight:500}
+.shm .bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.shm .bt button{min-height:46px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;border:2px solid #fff;background:transparent;color:#fff}
+.shm .bt button.pri{background:var(--y);color:var(--g);border-color:var(--y)}
 .cupb{position:absolute;right:8px;bottom:12px;z-index:8;min-height:40px;padding:0 12px;border-radius:999px;background:#fff;color:var(--g);border:2px solid var(--g);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cupb.on{background:#ffd23f;border-color:#0b2219;color:#0b2219}
 .in3d .harr{opacity:.2;transition:opacity .4s}
@@ -229,7 +237,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
   <div class="body" style="padding:0" id="dBody">
     <div class="dmap"><div id="mapD"></div><div class="hfx" id="dFx" aria-live="polite"></div><div class="dbadge" id="dBadge"></div>
       <button class="harr l" id="dPrev" type="button" aria-label="이전 홀">‹</button><button class="harr r" id="dNext" type="button" aria-label="다음 홀">›</button>
-      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button><button class="cupb" id="dCup" type="button" hidden></button></div>
+      <button class="replay" id="replay" type="button">▶ 샷 다시 보기</button><button class="replay shareb" id="dShare" type="button">📤 이 홀 공유</button><button class="cupb" id="dCup" type="button" hidden></button></div>
     <button class="dpeek" id="dPeek" type="button">▼ 아래로 내려 이 홀 기록 보기</button>
     <div class="chips" id="dHoles"></div>
     <div style="padding:14px">
@@ -690,7 +698,17 @@ function cupFor(r,n,h){
   if(!last||!dist)return h.green;const dd=hav(last,h.green)||1,k=dist/dd;
   return{lat:h.green.lat+(h.green.lat-last.lat)*k,lon:h.green.lon+(h.green.lon-last.lon)*k};
 }
-function drawPutts(g,h,cup,editable,onEdit,anim,done,alive){
+/* OB·해저드 샷이 떨어진 자리 (지도와 공유 동영상이 같이 씀) */
+function penEnd(h,i,pp,cup,fb){
+  const s=h.shots[i],later=h.shots.slice(i+1).reduce((f,x)=>!f||hav(s,x)>hav(s,f)?x:f,null);
+  const aim=[cup,h.green,h.target,later].find(x=>x&&hav(s,x)>15);
+  const D=clubAvg(s.club),ab=aim?bearing(s,aim):fb||0,sg=pp.side==='L'?-1:1;
+  /* OB: 홀 방향으로 그 클럽 거리만큼(그린을 넘지 않게) 간 뒤, 옆으로 30m만 벗어난 자리 — 페어웨이를 조금 벗어난 정도 */
+  if(pp.t==='OB'){const fw=Math.max(40,Math.min(D,aim?hav(s,aim)-15:D));return dest(dest(s,ab,fw),ab+90*sg,30)}
+  return dest(s,ab+20*sg,D);
+}
+/* 퍼팅이 지나간 점들: 첫 퍼팅 자리 → … → 홀컵 */
+function puttPts(h,cup){
   const n=h.putts,a=[h.green.lat,h.green.lon],c=cup?[cup.lat,cup.lon]:a;
   const fr=n<=1?[1]:Array.from({length:n},(_,k)=>k===n-1?1:1-.3*Math.pow(.35,k));
   /* 공이 지나간 선이 겹치지 않게 살짝 옆으로 */
@@ -698,6 +716,10 @@ function drawPutts(g,h,cup,editable,onEdit,anim,done,alive){
   const pts=[a];
   fr.forEach((f,k)=>{const off=k===n-1?0:(k%2?-1:1)*side;
     pts.push([a[0]+(c[0]-a[0])*f+py*off,a[1]+(c[1]-a[1])*f+px*off/Math.cos(a[0]*Math.PI/180)])});
+  return pts;
+}
+function drawPutts(g,h,cup,editable,onEdit,anim,done,alive){
+  const n=h.putts,a=[h.green.lat,h.green.lon],c=cup?[cup.lat,cup.lon]:a,pts=puttPts(h,cup);
   const end=()=>{g.html(c[0],c[1],`<span class="dlab putt">퍼팅 ${n}</span>`,{z:5});
     if(editable)g.html(a[0],a[1],'<i class="pstart" title="첫 퍼팅 위치"></i>',{z:6,drag:(la,lo)=>{h.green.lat=la;h.green.lon=lo;onEdit()}});done&&done()};
   g.html(c[0],c[1],'<div class="flag">⛳</div>',{z:5});
@@ -728,15 +750,8 @@ function drawHole(m,g,h,editable,onEdit,anim,cup,done){
     const pens=shotPens(h,i),pp=pens.find(p=>p.t==='OB')||pens[0];
     if(pp){
       /* 그린(또는 홀 방향) 쪽에서 좌/우로 20도 비껴, 그 클럽 평균 거리만큼 점선 */
-      const later=h.shots.slice(i+1).reduce((f,x)=>!f||hav(s,x)>hav(s,f)?x:f,null);
-      const aim=[cup,h.green,h.target,later].find(x=>x&&hav(s,x)>15);
-      const D=clubAvg(s.club),ab=aim?bearing(s,aim):-m.rot,sg=pp.side==='L'?-1:1;let e;
-      if(pp.t==='OB'){
-        /* OB: 홀 방향으로 그 클럽 거리만큼(그린을 넘지 않게) 간 뒤, 옆으로 30m만 벗어난 자리 — 페어웨이를 조금 벗어난 정도 */
-        const fw=Math.max(40,Math.min(D,aim?hav(s,aim)-15:D));e=dest(dest(s,ab,fw),ab+90*sg,30);
-      }else e=dest(s,ab+20*sg,D);
-      const a=[s.lat,s.lon],b=[e.lat,e.lon];
-      fly.push({arc:arcPts(m,a,b),a,b,d:D,pin,cv:null,pen:pp});return;
+      const e=penEnd(h,i,pp,cup,-m.rot),a=[s.lat,s.lon],b=[e.lat,e.lon];
+      fly.push({arc:arcPts(m,a,b),a,b,d:clubAvg(s.club),pin,cv:null,pen:pp});return;
     }
     if(sg.to){
       const a=[s.lat,s.lon],b=[sg.to.lat,sg.to.lon],arc=arcPts(m,a,b);
@@ -1270,6 +1285,7 @@ $('mapD').addEventListener('click',e=>{
 let dMove=false;
 function drawDetail(fit,anim){
   clearFx();cupBtn(S.rounds.find(x=>x.id===dId)?.holes[dHole]);
+  {const hh=S.rounds.find(x=>x.id===dId)?.holes[dHole];$('dShare').hidden=!(hh&&played(hh))}
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
   const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear()};
@@ -1290,6 +1306,126 @@ $('dShots').onclick=async e=>{
   const v=await choose(`${+b.dataset.i+1}번째 샷 클럽을 고르세요`,allClubs().filter(c=>ids.includes(c[0])).map(c=>({label:c[1],value:c[0],cls:c[0]===s.club?'pri':''})));
   if(!v||v===s.club)return;s.club=v;save();renderDetail();renderSum();toast(`${cName(v)}(으)로 바꿨어요`);
 };
+/* ---------- 홀 공유: 샷 기록을 세로 동영상(1080×1920)으로 만들어 SNS로 보내기 ----------
+   카카오 지도 사진은 동영상에 넣을 수 없어(약관), 코스는 오픈스트리트맵 자료나 그림으로 그림 */
+async function osmFeat(pts){
+  const la=pts.map(p=>p.lat),lo=pts.map(p=>p.lon),m=.0016,bb=[Math.min(...la)-m,Math.min(...lo)-m*1.25,Math.max(...la)+m,Math.max(...lo)+m*1.25].map(x=>x.toFixed(6)).join(',');
+  const q=`[out:json][timeout:8];(way["golf"~"^(fairway|green|tee|bunker|water_hazard|lateral_water_hazard|rough)$"](${bb});way["natural"~"^(water|wood)$"](${bb});way["landuse"="forest"](${bb}););out geom;`;
+  try{const d=await Promise.race([overpass(q),new Promise((_,j)=>setTimeout(()=>j(0),9000))]);
+    return(d.elements||[]).filter(e=>e.geometry&&e.geometry.length>2).map(e=>({k:e.tags.golf||e.tags.natural||e.tags.landuse,g:e.geometry.map(p=>({lat:p.lat,lon:p.lon}))}))}catch(e){return[]}
+}
+function svgImg(svg){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.includes('xmlns')?svg:svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))})}
+async function shareHole(){
+  const r=S.rounds.find(x=>x.id===dId),n=dHole,h=r&&r.holes[n];if(!h||!played(h))return toast('이 홀은 기록이 없어요');
+  const mt=window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream?['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+  if(!mt)return toast('이 폰(브라우저)에서는 동영상 만들기가 안 돼요');
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const box=document.createElement('div');box.className='shm';box.innerHTML='<div class="stage"></div><p id="shP">동영상 만드는 중… <small>코스 지도를 불러오는 중</small></p><div class="bt"><button id="shX">취소</button></div>';
+  document.body.appendChild(box);box.querySelector('.stage').appendChild(cv);
+  let dead=false,rec=null;const close=()=>{dead=true;try{rec&&rec.state!=='inactive'&&rec.stop()}catch(e){}box.remove()};
+  box.querySelector('#shX').onclick=close;
+  /* ---- 좌표: 티에서 그린 쪽이 위로 ---- */
+  const cup=cupFor(r,n,h),tee=h.shots[0],goal=cup||h.green||h.cup||h.shots[h.shots.length-1];
+  const th=(tee&&goal&&hav(tee,goal)>20?bearing(tee,goal):0)*Math.PI/180,o=tee||goal,cl=Math.cos(o.lat*Math.PI/180);
+  const uv=p=>{const ex=(p.lon-o.lon)*111320*cl,ny=(p.lat-o.lat)*110540;return{u:ex*Math.cos(th)-ny*Math.sin(th),v:ex*Math.sin(th)+ny*Math.cos(th)}};
+  const sh=h.shots.map((s,i)=>{const pp=shotPens(h,i).find(p=>p.t==='OB')||shotPens(h,i)[0],sg=segs(h)[i];
+    const to=pp?penEnd(h,i,pp,cup,th*180/Math.PI):sg.to;return{s,to,d:pp?null:sg.d,pp}}).filter(z=>z.to);
+  const pPts=h.green&&h.putts?puttPts(h,cup).map(q=>({lat:q[0],lon:q[1]})):[];
+  const all=[...h.shots,...sh.map(z=>z.to),...pPts,...(cup?[cup]:[]),...(h.cup?[h.cup]:[])];
+  const U=all.map(uv),u0=Math.min(...U.map(p=>p.u)),u1=Math.max(...U.map(p=>p.u)),v0=Math.min(...U.map(p=>p.v)),v1=Math.max(...U.map(p=>p.v));
+  const MT=330,MB=1640,k=Math.min(5,(W-300)/Math.max(30,u1-u0),(MB-MT-300)/Math.max(30,v1-v0)),cx=W/2-(u0+u1)/2*k,cy=(MT+MB)/2+(v0+v1)/2*k;
+  const P=p=>{const q=uv(p);return{x:cx+q.u*k,y:cy-q.v*k}};
+  /* ---- 코스 배경 (한 번만 그려 둠) ---- */
+  const feats=await osmFeat(all);if(dead)return;
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+  const C={rough:'#3d7a45',fairway:'#63a752',green:'#86cf63',tee:'#74b95a',bunker:'#ead9a6',water:'#4f95cf',water_hazard:'#4f95cf',lateral_water_hazard:'#4f95cf',wood:'#265433',forest:'#265433'};
+  b.fillStyle='#2f6a3b';b.fillRect(0,0,W,H);
+  for(let i=-H;i<W+H;i+=70){b.fillStyle='rgba(255,255,255,.035)';b.beginPath();b.moveTo(i,0);b.lineTo(i+35,0);b.lineTo(i+35-H*.4,H);b.lineTo(i-H*.4,H);b.fill()}
+  const useOsm=feats.some(f=>/fairway|green/.test(f.k)&&f.g.some(q=>{const z=P(q);return z.x>-200&&z.x<W+200&&z.y>MT-300&&z.y<MB+300}));
+  if(useOsm){['rough','wood','forest','fairway','tee','water','water_hazard','lateral_water_hazard','bunker','green'].forEach(kd=>feats.filter(f=>f.k===kd).forEach(f=>{b.fillStyle=C[kd];b.beginPath();f.g.forEach((q,i)=>{const z=P(q);i?b.lineTo(z.x,z.y):b.moveTo(z.x,z.y)});b.closePath();b.fill();if(kd==='bunker'||kd==='green'){b.strokeStyle='rgba(0,0,0,.18)';b.lineWidth=3;b.stroke()}}))}
+  else{/* 자료가 없으면 샷이 지나간 길을 따라 페어웨이 느낌의 띠를 그림 */
+    const path=[...h.shots.map(P),...(h.green?[P(h.green)]:cup?[P(cup)]:[])];
+    b.lineCap=b.lineJoin='round';b.strokeStyle='rgba(0,0,0,.12)';b.lineWidth=56*k+18;b.beginPath();path.forEach((z,i)=>i?b.lineTo(z.x,z.y):b.moveTo(z.x,z.y));b.stroke();
+    b.strokeStyle=C.fairway;b.lineWidth=56*k;b.stroke();
+    const g=cup||h.green;if(g){const z=P(g);b.fillStyle=C.green;b.beginPath();b.ellipse(z.x,z.y,Math.max(40,17*k),Math.max(34,14*k),0,0,7);b.fill();b.strokeStyle='rgba(0,0,0,.18)';b.lineWidth=3;b.stroke()}
+    if(tee){const z=P(tee);b.fillStyle=C.tee;b.fillRect(z.x-34,z.y-22,68,44)}}
+  const vg=b.createLinearGradient(0,0,0,H);vg.addColorStop(0,'rgba(8,30,22,.95)');vg.addColorStop(.17,'rgba(8,30,22,0)');vg.addColorStop(.8,'rgba(8,30,22,0)');vg.addColorStop(1,'rgba(8,30,22,.97)');b.fillStyle=vg;b.fillRect(0,0,W,H);
+  /* ---- 그림 도구 ---- */
+  const F=(w,z)=>`${w} ${z}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  const pill=(t,X,Y,bgc,fg,z,bd)=>{x.font=F(800,z);const w=x.measureText(t).width+z*1.1,hh=z*1.7;x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.roundRect(X-w/2+2,Y-hh/2+4,w,hh,hh/2);x.fill();x.fillStyle=bgc;x.beginPath();x.roundRect(X-w/2,Y-hh/2,w,hh,hh/2);x.fill();x.lineWidth=4;x.strokeStyle=bd||'#fff';x.stroke();x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+1)};
+  const arc=(A,B)=>{const len=Math.hypot(B.x-A.x,B.y-A.y)||1,hg=Math.min(len*.24,170);let nx=-(B.y-A.y)/len,ny=(B.x-A.x)/len;if(ny>.2||(Math.abs(ny)<=.2&&nx>0)){nx=-nx;ny=-ny}nx*=.75;ny=ny*.75-.25;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;return t=>({x:A.x+(B.x-A.x)*t+nx*hg*FLY(t),y:A.y+(B.y-A.y)*t+ny*hg*FLY(t),gx:A.x+(B.x-A.x)*t,gy:A.y+(B.y-A.y)*t})};
+  const stroke=(f,q,dash)=>{x.save();x.lineCap='round';if(dash)x.setLineDash([22,18]);x.beginPath();for(let i=0;i<=60;i++){const z=f(q*i/60);i?x.lineTo(z.x,z.y):x.moveTo(z.x,z.y)}x.strokeStyle='rgba(8,30,22,.45)';x.lineWidth=13;x.stroke();x.strokeStyle='#ffd23f';x.lineWidth=7;x.stroke();x.restore()};
+  const dot=(z,r,c)=>{x.beginPath();x.arc(z.x,z.y,r,0,7);x.fillStyle=c||'#fff';x.fill();x.lineWidth=4;x.strokeStyle='#0b2219';x.stroke()};
+  const ballAt=(z,hf)=>{x.fillStyle=`rgba(0,0,0,${(.45-.25*hf).toFixed(2)})`;x.beginPath();x.ellipse(z.gx,z.gy,13,6,0,0,7);x.fill();x.beginPath();x.arc(z.x,z.y,14,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=4;x.strokeStyle='#0b2219';x.stroke()};
+  const flagAt=z=>{x.strokeStyle='#f4f4f4';x.lineWidth=5;x.beginPath();x.moveTo(z.x,z.y);x.lineTo(z.x,z.y-86);x.stroke();x.fillStyle='#e8543d';x.beginPath();x.moveTo(z.x,z.y-86);x.lineTo(z.x+46,z.y-72);x.lineTo(z.x,z.y-58);x.fill();x.fillStyle='#0b2219';x.beginPath();x.ellipse(z.x,z.y,11,6,0,0,7);x.fill()};
+  /* ---- 시간표 ---- */
+  const T=[];let t=900;sh.forEach(z=>{const fl=1000+Math.min(1500,(z.d||clubAvg(z.s.club)||100)*5);T.push({z,a:t,f:t+380,l:t+380+fl});t+=380+fl+420});
+  const PT=[];if(pPts.length>1){t+=200;for(let i=0;i<pPts.length-1;i++){const d=hav(pPts[i],pPts[i+1]),du=1500+Math.min(1300,d*90);PT.push({a:t,e:t+du,p0:P(pPts[i]),p1:P(pPts[i+1])});t+=du+400}}
+  const R=holeName(h),big=/birdie|eagle|alba|hio/.test(R.k),Tr=t+200,Te=Tr+(big?3600:2400),END=Te+1900;
+  const dd=hStrokes(h)-(h.par||4),flagZ=(cup||h.cup||h.green)?P(cup||h.cup||h.green):null;
+  /* 축하 연출용 그림 */
+  const rnd=(a,c)=>a+Math.random()*(c-a),imgs=R.k==='birdie'?await Promise.all(BFC.map((_,i)=>svgImg(bfly(90,i)))):R.k==='alba'?[await svgImg(ALBA)]:[];if(dead)return;
+  const fl=Array.from({length:R.k==='birdie'?26:R.k==='eagle'?12:R.k==='alba'?9:0},(_,i)=>({y:rnd(MT,MB-100),s:R.k==='birdie'?rnd(60,110):R.k==='eagle'?rnd(90,150):rnd(170,280),d:rnd(2600,3800),p:Math.random(),rev:i%2,i,r:rnd(-200,60)}));
+  const bursts=R.k==='hio'?Array.from({length:16},(_,j)=>({t:Tr+j*230+rnd(0,120),x:rnd(120,W-120),y:rnd(MT,1200),c:['#ffd23f','#ff5d5d','#5dd3ff','#8cff6a','#ff9df2','#fff','#ffa63d'][j%7]})):[];
+  const ttl=`${courseLbl(r,n)} ${inCourse(n)}번 홀 · Par ${h.par||4}`,dt=new Date(r.date),dts=`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`;
+  const ez=q=>1-Math.pow(1-q,2.4);
+  const draw=now=>{
+    x.drawImage(bg,0,0);x.textAlign='left';x.textBaseline='alphabetic';
+    x.fillStyle='#ffd23f';x.font=F(800,40);x.fillText('⛳ 골프차곡',64,104);x.fillStyle='#cfe0d6';x.font=F(600,34);x.textAlign='right';x.fillText(dts,W-64,104);
+    x.textAlign='left';x.fillStyle='#fff';x.font=F(800,66);x.fillText(r.course,64,196,W-128);x.font=F(700,46);x.fillStyle='#e9f3ec';x.fillText(ttl,64,266);
+    if(flagZ)flagAt(flagZ);
+    const labs=[];
+    T.forEach((e,i)=>{if(now<e.a)return;const A=P(e.z.s),B=P(e.z.to),f=arc(A,B);
+      if(i===0||now>=e.a)dot(A,12,i===0?'#ffd23f':'#fff');
+      labs.push(()=>pill(cName(e.z.s.club),A.x,A.y+58,'#ffd23f','#0f3d2e',36));
+      if(now<e.f)return;const q=Math.min(1,(now-e.f)/(e.l-e.f)),qe=ez(q);stroke(f,qe,!!e.z.pp);
+      if(q<1)return ballAt(f(qe),FLY(qe));
+      if(e.z.pp){x.font=F(900,54);x.fillStyle='#ff5d4a';x.textAlign='center';x.textBaseline='middle';x.fillText(e.z.pp.t==='OB'?'OB':'✕',B.x,B.y);return}
+      dot(B,9);const mz=f(.5);labs.push(()=>pill(fmt(e.z.d),mz.x,mz.y,'#0f3d2e','#fff',34))});
+    PT.forEach((e,i)=>{if(now<e.a)return;const q=Math.min(1,(now-e.a)/(e.e-e.a)),qe=1-Math.pow(1-q,3),z={x:e.p0.x+(e.p1.x-e.p0.x)*qe,y:e.p0.y+(e.p1.y-e.p0.y)*qe};
+      x.lineCap='round';x.strokeStyle='rgba(8,30,22,.4)';x.lineWidth=9;x.beginPath();x.moveTo(e.p0.x,e.p0.y);x.lineTo(z.x,z.y);x.stroke();x.strokeStyle='#fff';x.lineWidth=4.5;x.stroke();
+      dot(e.p0,7);if(q<1||i===PT.length-1&&now<e.e+200){x.beginPath();x.arc(z.x,z.y,11,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle='#0b2219';x.stroke()}});
+    if(PT.length&&now>=PT[PT.length-1].e&&flagZ)labs.push(()=>pill(`퍼팅 ${h.putts}`,flagZ.x+120,flagZ.y-40,'#fff','#0f3d2e',32,'#0f3d2e'));
+    if(!PT.length&&h.cup&&T.length&&now>=T[T.length-1].l&&flagZ)labs.push(()=>pill(h.shots.length===1?'홀인원':'칩인',flagZ.x+120,flagZ.y-40,'#fff','#0f3d2e',32,'#0f3d2e'));
+    labs.forEach(fn=>fn());
+    /* 결과 */
+    if(now>=Tr&&now<Te+500){x.globalAlpha=now>Te?1-(now-Te)/500:1;const q=Math.min(1,(now-Tr)/450),sc=q<1?.4+.75*(1-Math.pow(1-q,3))-.15*Math.sin(q*Math.PI):1;
+      if(R.k==='hio')bursts.forEach(bu=>{const a=(now-bu.t)/1300;if(a<0||a>1)return;for(let j=0;j<30;j++){const g=j/30*Math.PI*2,rr=230*Math.sqrt(a);x.globalAlpha=1-a;x.fillStyle=bu.c;x.beginPath();x.arc(bu.x+Math.cos(g)*rr,bu.y+Math.sin(g)*rr+120*a*a,9,0,7);x.fill()}x.globalAlpha=1});
+      fl.forEach(b2=>{const a=((now-Tr)/b2.d+b2.p)%1,X=b2.rev?W+150-(W+300)*a:-150+(W+300)*a,Y=b2.y+b2.r*a+Math.sin((now-Tr)/300+b2.i)*18;
+        x.save();x.translate(X,Y);
+        if(R.k==='birdie'){const im=imgs[b2.i%imgs.length];if(im){const fp=.35+.65*Math.abs(Math.sin((now-Tr)/(70+b2.i%5*12)+b2.i));x.scale(fp,1);x.drawImage(im,-b2.s/2,-b2.s*.41,b2.s,b2.s*.82)}}
+        else if(R.k==='eagle'){x.scale(b2.rev?1:-1,1);x.font=`${b2.s|0}px "Apple Color Emoji","Noto Color Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('🦅',0,0)}
+        else if(imgs[0]){if(b2.rev)x.scale(-1,1);x.drawImage(imgs[0],-b2.s/2,-b2.s*.19,b2.s,b2.s*.373)}
+        x.restore()});
+      x.save();x.translate(W/2,(MT+MB)/2-40);x.scale(sc,sc);x.textAlign='center';x.textBaseline='middle';x.font=F(900,190);x.lineWidth=18;x.strokeStyle='rgba(8,30,22,.8)';x.strokeText(R.t,0,0);
+      x.fillStyle=R.k==='par'?'#fff':R.k==='over'?'#ffd9cf':'#ffd23f';x.fillText(R.t,0,0);x.restore();x.globalAlpha=1}
+    /* 아래 요약 */
+    x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#fff';x.font=F(900,64);const sc2=`${hStrokes(h)}타${dd?` (${dd>0?'+':''}${dd})`:' (E)'}`;x.fillText(sc2,64,1760);
+    const sw=x.measureText(sc2).width;x.font=F(700,38);x.fillStyle='#cfe0d6';x.fillText(`퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}`,64+sw+28,1760);
+    x.font=F(600,32);x.fillStyle='#bcd3c6';x.fillText(sh.filter(z=>z.d).map(z=>`${cName(z.s.club)} ${fmt(z.d)}`).join('  ·  ').slice(0,60),64,1830);
+    x.textAlign='right';x.font=F(500,22);x.fillStyle='rgba(255,255,255,.55)';x.fillText(useOsm?'코스 자료 © OpenStreetMap contributors':'코스 모양은 그림이에요',W-64,1890);
+    if(now>=Te){const q=Math.min(1,(now-Te)/500);x.fillStyle=`rgba(8,30,22,${(.55*q).toFixed(2)})`;x.fillRect(0,MT,W,MB-MT);x.globalAlpha=q;x.textAlign='center';x.textBaseline='middle';
+      x.fillStyle='#ffd23f';x.font=F(900,120);x.fillText(R.t,W/2,(MT+MB)/2-90);x.fillStyle='#fff';x.font=F(700,48);x.fillText(`${r.course}`,W/2,(MT+MB)/2+40,W-120);x.font=F(600,40);x.fillStyle='#cfe0d6';x.fillText('골프차곡으로 기록했어요',W/2,(MT+MB)/2+120);x.globalAlpha=1}
+  };
+  /* ---- 녹화: 실제 시간대로 그리며 녹화 ---- */
+  draw(0);const st=cv.captureStream(30),chunks=[];
+  rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:8000000});rec.ondataavailable=e=>e.data&&e.data.size&&chunks.push(e.data);
+  const pE=box.querySelector('#shP');
+  rec.onstop=()=>{if(dead)return;st.getTracks().forEach(q=>q.stop());
+    const ext=mt.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mt.split(';')[0]}),name=`골프차곡 ${r.course} ${inCourse(n)}번홀.${ext}`.replace(/[\\/:*?"<>|]/g,''),file=new File([blob],name,{type:blob.type}),url=URL.createObjectURL(blob);
+    const stg=box.querySelector('.stage');stg.innerHTML=`<video src="${url}" autoplay loop muted playsinline></video>`;
+    const can=navigator.canShare&&navigator.canShare({files:[file]});
+    pE.innerHTML=`다 만들었어요 <small>${(blob.size/1048576).toFixed(1)}MB${ext==='webm'?' · webm 파일이라 일부 SNS에는 안 올라갈 수 있어요':''}</small>`;
+    const bt=box.querySelector('.bt');bt.innerHTML=`${can?'<button class="pri" id="shS">공유하기</button>':''}<button id="shD"${can?'':' class="pri"'}>저장하기</button><button id="shC">닫기</button>`;
+    if(can)bt.querySelector('#shS').onclick=async()=>{try{await navigator.share({files:[file],title:'골프차곡',text:`${r.course} ${ttl} ${R.t}!`})}catch(e){if(e&&e.name!=='AbortError')toast('공유하지 못했어요. 저장한 뒤 올려 주세요')}};
+    bt.querySelector('#shD').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()};
+    bt.querySelector('#shC').onclick=()=>{URL.revokeObjectURL(url);close()}};
+  rec.start(500);let t0=null;
+  const loop=ts=>{if(dead)return;if(t0==null)t0=ts;const now=ts-t0;draw(now);pE.innerHTML=`동영상 만드는 중… ${Math.min(99,Math.round(now/END*100))}% <small>화면을 끄지 말고 잠시 기다려 주세요</small>`;
+    if(now<END)requestAnimationFrame(loop);else setTimeout(()=>rec.state!=='inactive'&&rec.stop(),150)};
+  requestAnimationFrame(loop);
+}
+$('dShare').onclick=shareHole;
 $('dPrev').onclick=()=>dStep(-1);$('dNext').onclick=()=>dStep(1);
 $('dPeek').onclick=()=>$('dHoles').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'});
 $('dBack').onclick=()=>{renderSum();show('sum')};
