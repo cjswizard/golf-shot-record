@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0f3d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="골프 샷 맵">
+<meta name="apple-mobile-web-app-title" content="골프차곡">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
-<title>골프 샷 맵</title>
-<meta name="app-version" content="2026-12-24.11">
+<title>골프차곡</title>
+<meta name="app-version" content="2026-12-25.1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 </style>
 <section id="v-home" class="view on">
   <div class="hero">
-    <h1>골프 샷 맵</h1>
+    <h1>골프차곡</h1>
     <p>클럽을 누르면 그 자리와 클럽이 저장되고, 샷마다 거리가 지도에 그려집니다.</p>
     <svg viewBox="0 0 200 140" aria-hidden="true"><ellipse cx="120" cy="120" rx="90" ry="22" fill="#1d6b4f"/><ellipse cx="128" cy="118" rx="7" ry="3" fill="#0a2a20"/><line x1="128" y1="118" x2="128" y2="30" stroke="#fff" stroke-width="3"/><path d="M128 30 L175 44 L128 58Z" fill="#ffd23f"/><path d="M20 128 Q70 40 122 112" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" opacity=".7"/></svg>
   </div>
@@ -749,7 +749,7 @@ function initKakao(){
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if($('v-home').classList.contains('on'))renderHome()});
-addEventListener('appinstalled',()=>{instEv=null;toast('설치됐어요. 홈 화면의 골프 샷 맵 아이콘으로 여세요');renderHome()});
+addEventListener('appinstalled',()=>{instEv=null;toast('설치됐어요. 홈 화면의 골프차곡 아이콘으로 여세요');renderHome()});
 function goFull(){if(STANDALONE||IOS||!document.fullscreenEnabled||document.fullscreenElement)return;try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
 function installNote(){
   const n=$('installNote');if(STANDALONE||FILE_MODE){n.style.display='none';return}
@@ -1262,7 +1262,7 @@ $('addClub').onclick=()=>{const v=$('newClub').value.trim().slice(0,8);if(!v)ret
 $('unit').onchange=e=>{S.unit=e.target.value;save()};
 $('obPen').onchange=e=>{S.obPen=+e.target.value;save();toast(`OB는 ${S.obPen}벌타로 기록해요`)};
 $('tapMode').onchange=e=>{S.tapMode=e.target.checked;if(!S.tapMode)manual=null;save();toast(S.tapMode?'지도를 탭해 위치를 지정하세요':'GPS 위치를 사용합니다')};
-$('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golf-shot-map-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.rounds))throw 0;
   const have=new Set(S.rounds.map(r=>r.id));const add=d.rounds.filter(r=>!have.has(r.id));S.rounds=S.rounds.concat(add).sort((a,b)=>b.date-a.date);
   S.custom=Array.from(new Set((S.custom||[]).concat(d.custom||[])));save();toast(`${add.length}개 라운드를 불러왔어요`)}catch(err){toast('백업 파일을 읽지 못했어요')}e.target.value=''};

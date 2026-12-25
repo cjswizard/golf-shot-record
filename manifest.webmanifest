@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "골프 샷 맵",
-  "short_name": "골프 샷 맵",
+  "name": "골프차곡",
+  "short_name": "골프차곡",
   "description": "클럽 버튼으로 샷 위치와 비거리를 기록하고 지도에서 보는 골프 앱",
   "lang": "ko",
   "start_url": "./",
