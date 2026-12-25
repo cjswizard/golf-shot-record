@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.8">
+<meta name="app-version" content="2026-12-25.9">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -560,6 +560,40 @@ KMap.prototype={
     /* 카카오는 배율이 2배 단위라, 남는 여백만큼 살짝 더 키워 화면을 채움 */
     if(stretch)this.setZs(Math.min(1.6,Math.max(1,1/(f*Math.pow(2,L0-L)))));
   },
+  /* 지금 화면에서 apply()로 정해지는 화면까지, 지도를 미끄러지듯 옮기며 돌리고 키움 (홀 넘어갈 때) */
+  glide(apply,ms,done){
+    if(this._gl)this._gl(true);
+    const W=this.w.clientWidth,Hh=this.w.clientHeight;
+    if(!this.k||!W||!Hh||RM()){apply();return done&&done()}
+    const snap=()=>({rot:this.rot,zs:this.zs,lv:this.k.getLevel(),ce:this.k.getCenter()}),
+      put=(st,big)=>{this.big=big||1;this.rot=st.rot;this.zs=st.zs;this.k.setLevel(st.lv);this.size();this.k.relayout();this.k.setCenter(st.ce)},
+      C=(x,y)=>({x,y}),sub=(u,v)=>C(u.x-v.x,u.y-v.y),mul=(u,v)=>C(u.x*v.x-u.y*v.y,u.x*v.y+u.y*v.x),div=(u,v)=>{const d=v.x*v.x+v.y*v.y||1e-9;return C((u.x*v.x+u.y*v.y)/d,(u.y*v.x-u.x*v.y)/d)};
+    this._gl=()=>{};
+    const s0=snap(),A=this.sll(W/2,Hh/2),Q=this.sll(0,0),A0=this.scr(A),Q0=this.scr(Q);
+    apply();const s1=snap(),B=this.sll(W/2,Hh/2),A1=this.scr(A),Q1=this.scr(Q);
+    if(hav({lat:A[0],lon:A[1]},{lat:B[0],lon:B[1]})<3&&s0.lv===s1.lv&&Math.abs(s0.zs-s1.zs)<.01&&Math.abs(s0.rot-s1.rot)<.5){this._gl=null;this.free();return done&&done()}
+    const mid=LL((A[0]+B[0])/2,(A[1]+B[1])/2),BIG=3,c=C(W/2,Hh/2),ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    /* 비행 중에 쓸 한 장의 지도: 두 화면이 다 들어가는 배율을 찾음 */
+    let F=null;
+    for(let lv=Math.max(s0.lv,s1.lv);lv<=Math.min(14,Math.max(s0.lv,s1.lv)+4)&&!F;lv++){
+      put({rot:s1.rot,zs:1,lv,ce:mid},BIG);
+      const a=this.scr(A),b=this.scr(B),q=this.scr(Q),df=sub(a,q),al0=div(sub(A0,Q0),df),al1=div(sub(A1,Q1),df);
+      const L0=Math.log(Math.hypot(al0.x,al0.y)),L1=Math.log(Math.hypot(al1.x,al1.y)),r0=Math.atan2(al0.y,al0.x);let dr=Math.atan2(al1.y,al1.x)-r0;dr=Math.atan2(Math.sin(dr),Math.cos(dr));
+      const gap=Math.hypot(b.x-a.x,b.y-a.y)*Math.exp(L0)/Math.hypot(W,Hh),bump=Math.min(.45,.3*gap);
+      const D=this.inn.offsetWidth/2,R=-s1.rot*Math.PI/180;
+      const at=t=>{const e=ez(t),l=L0+(L1-L0)*e-bump*Math.sin(Math.PI*e),r=r0+dr*e,al=C(Math.exp(l)*Math.cos(r),Math.exp(l)*Math.sin(r)),m=C(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e);return{al,be:sub(c,mul(al,m))}};
+      let ok=true;for(let i=0;i<=12&&ok;i++){const{al,be}=at(i/12);[[0,0],[W,0],[W,Hh],[0,Hh]].forEach(p=>{const z=sub(div(sub(C(p[0],p[1]),be),al),c),u=z.x*Math.cos(R)-z.y*Math.sin(R),v=z.x*Math.sin(R)+z.y*Math.cos(R);if(Math.abs(u)>D||Math.abs(v)>D)ok=false})}
+      if(ok)F={at};
+    }
+    if(!F){put(s1);this._gl=null;this.free();return done&&done()}
+    const base=this.inn.style.transform||'',inn=this.inn;let t0=null,raf=0,over=false;
+    const show=t=>{const{al,be}=F.at(t),g=sub(be,sub(c,mul(al,c)));inn.style.transform=`matrix(${al.x},${al.y},${-al.y},${al.x},${g.x},${g.y}) ${base}`};
+    const end=cut=>{if(over)return;over=true;cancelAnimationFrame(raf);this._gl=null;inn.style.transform=base;put(s1);this.free();if(!cut&&done)done()};
+    this._gl=end;show(0);
+    const step=ts=>{if(over)return;if(t0==null)t0=ts;const t=Math.min(1,(ts-t0)/ms);show(t);if(t<1)raf=requestAnimationFrame(step);else end()};
+    /* 새 지도 조각이 조금 들어올 시간을 준 뒤 출발 */
+    setTimeout(()=>{if(!over)raf=requestAnimationFrame(step)},120);
+  },
   px(p){return this.k.getProjection().containerPointFromCoords(LL(p[0],p[1]))},
   ll(x,y){const c=this.k.getProjection().coordsFromContainerPoint(new kakao.maps.Point(x,y));return[c.getLat(),c.getLng()]},
   /* 좌표 → 화면 위치 (돌린 것 반영) */
@@ -750,7 +784,7 @@ function drawHole(m,g,h,editable,onEdit,anim,cup,done){
   };
   requestAnimationFrame(step);
 }
-[mapR,mapD].forEach(m=>m.on('zoom',()=>m._redraw&&m._redraw()));
+[mapR,mapD].forEach(m=>m.on('zoom',()=>!m._gl&&m._redraw&&m._redraw()));
 /* ---------- 입체 보기 ----------
    지도 화면을 CSS 3D로 비스듬히 눕히고(지도 사진은 읽지 않음), 공의 길은 따로 3D 좌표로 계산해 그 위에 그림 */
 function fly3D(m,todo,alive,flagAt,end){
@@ -1233,16 +1267,22 @@ $('mapD').addEventListener('click',e=>{
   if(!cupPick||e.target.closest('button'))return;const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole];if(!h)return;
   const[la,lo]=mapD.cl(e.clientX,e.clientY);h.cup={lat:la,lon:lo};cupPick=false;save();toast(`홀컵 위치를 정했어요 · ${cName(h.shots[h.shots.length-1].club)} ${fmt(hav(h.shots[h.shots.length-1],h.cup))}`);
   renderSum();renderDetail()});
+let dMove=false;
 function drawDetail(fit,anim){
   clearFx();cupBtn(S.rounds.find(x=>x.id===dId)?.holes[dHole]);
   const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
   const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
-  if(fit){const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
-    if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)}
-  if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear();
+  const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>holeFx(h):null);else layD.clear()};
+  if(mapD._gl)mapD._gl(true);
+  if(fit){const doFit=()=>{const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
+      if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)};
+    /* 홀을 넘길 때는 지도가 다음 홀로 날아가듯 이동 */
+    if(dMove&&mapD.k&&$('v-detail').classList.contains('on')){dMove=false;if(mapD._3dStop)mapD._3dStop();mapD._tok=(mapD._tok||0)+1;mapD._redraw=null;layD.clear();return mapD.glide(doFit,1400,go)}
+    doFit()}
+  dMove=false;go();
 }
-$('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){cupPick=false;dHole=+b.dataset.h;renderDetail()}};
-function dStep(d){cupPick=false;const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];renderDetail()}}
+$('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){cupPick=false;if(+b.dataset.h!==dHole)dMove=true;dHole=+b.dataset.h;renderDetail()}};
+function dStep(d){cupPick=false;const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];dMove=true;renderDetail()}}
 $('dShots').onclick=async e=>{
   const b=e.target.closest('.cedit');if(!b)return;
   const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole],s=h&&h.shots[+b.dataset.i];if(!s)return;
