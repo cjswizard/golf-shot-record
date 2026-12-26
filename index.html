@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-25.12">
+<meta name="app-version" content="2026-12-26.1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -42,38 +42,93 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .ball{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;border:1.5px solid #0b2219;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .bshadow{position:absolute;left:-4px;top:-3px;width:8px;height:6px;border-radius:50%;background:rgba(11,34,25,.5)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 시작 화면: 로고가 그려지고 앱 이름이 올라옴 */
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 38%,#1d6b4f 0%,#0f3d2e 55%,#082419 100%);color:#fff;transition:opacity .6s,transform .6s}
+#splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#splash .slogo{width:min(46vw,210px);height:auto;overflow:visible;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+#splash .s1{transform-origin:240px 300px;animation:sPop .55s cubic-bezier(.2,1.4,.4,1) both}
+#splash .s2{transform-origin:328px 204px;animation:sPop .45s .25s cubic-bezier(.2,1.5,.4,1) both}
+#splash .s3{animation:sFade .4s .5s both}
+#splash .s4{stroke-dasharray:100;stroke-dashoffset:100;animation:sDraw .7s .75s cubic-bezier(.5,0,.3,1) forwards}#splash .s4.sh{opacity:.9}
+#splash .s5{transform-origin:327px 206px;animation:sRise .45s 1.25s cubic-bezier(.2,1.5,.4,1) both}
+#splash .fl{transform-origin:331px 100px;animation:sWave 1s 1.6s ease-in-out infinite alternate}
+#splash .s6{transform-origin:133px 388px;animation:sDrop .6s .45s cubic-bezier(.3,1.6,.5,1) both}
+#splash .sname{display:flex;gap:2px;margin-top:22px;font:900 44px/1 Pretendard,sans-serif;letter-spacing:-.02em}
+#splash .sname span{display:inline-block;animation:sUp .5s cubic-bezier(.2,1.3,.4,1) both}
+#splash .sname span:nth-child(1){animation-delay:1.35s}#splash .sname span:nth-child(2){animation-delay:1.45s}#splash .sname span:nth-child(3){animation-delay:1.55s;color:var(--y)}#splash .sname span:nth-child(4){animation-delay:1.65s;color:var(--y)}
+#splash .stag{margin-top:12px;font:600 15px Pretendard,sans-serif;color:#cfe0d6;animation:sFade .6s 1.95s both}
+@keyframes sPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes sFade{from{opacity:0}to{opacity:1}}
+@keyframes sDraw{to{stroke-dashoffset:0}}
+@keyframes sRise{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes sWave{from{transform:skewY(-6deg) scaleX(.92)}to{transform:skewY(5deg)}}
+@keyframes sDrop{0%{transform:translateY(-260px);opacity:0}40%{opacity:1}to{transform:none;opacity:1}}
+@keyframes sUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg class="slogo" viewBox="0 0 512 512" aria-hidden="true">
+<g class="s1"><path d="M120 472C62 472 48 420 72 356C98 288 160 250 250 198C298 170 326 138 360 134C402 130 424 172 402 212C386 246 332 270 290 292C242 316 216 346 210 410C206 454 172 476 120 472Z" fill="#5bb05e" stroke="#3a8a44" stroke-width="10"/></g>
+<g class="s2"><ellipse cx="328" cy="204" rx="70" ry="40" transform="rotate(-8 328 204)" fill="#8fdc75" stroke="#4ea455" stroke-width="8"/></g>
+<path class="s3" d="M165 356L300 222" stroke="rgba(255,255,255,.65)" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 30" fill="none"/>
+<path class="s4 sh" d="M133 384C118 250 150 148 232 148C282 148 300 186 322 206" stroke="#6b7a72" stroke-width="36" stroke-linecap="round" fill="none" pathLength="100"/>
+<path class="s4" d="M133 384C118 250 150 148 232 148C282 148 300 186 322 206" stroke="#ffd23f" stroke-width="22" stroke-linecap="round" fill="none" pathLength="100"/>
+<g class="s5"><ellipse cx="327" cy="206" rx="13" ry="6" fill="#123"/><line x1="327" y1="206" x2="327" y2="78" stroke="#3a3f3c" stroke-width="9" stroke-linecap="round"/><path class="fl" d="M331 80L398 100L331 120Z" fill="#e8543d"/></g>
+<g class="s6"><circle cx="133" cy="388" r="28" fill="#fff" stroke="#c9cfcb" stroke-width="3"/><circle cx="124" cy="381" r="3.4" fill="#d5dad6"/><circle cx="138" cy="377" r="3.4" fill="#d5dad6"/><circle cx="145" cy="390" r="3.4" fill="#d5dad6"/><circle cx="129" cy="395" r="3.4" fill="#d5dad6"/><circle cx="118" cy="393" r="3.4" fill="#d5dad6"/></g>
+</svg><div class="sname"><span>골</span><span>프</span><span>차</span><span>곡</span></div><div class="stag">샷을 차곡차곡, 나의 골프 기록</div></div>
+<script>(function(){var s=document.getElementById('splash'),q=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=Date.now();
+function go(){if(!s||s.dataset.out)return;s.dataset.out=1;s.classList.add('out');setTimeout(function(){s.remove()},650)}
+s.addEventListener('pointerup',go);window.addEventListener('load',function(){setTimeout(go,Math.max(0,(q?700:3000)-(Date.now()-t0)))});setTimeout(go,6000)})()</script>
 
 <!-- 홈 -->
 <style>
-#v-home .hero{background:var(--g);color:#fff;padding:calc(36px + env(safe-area-inset-top)) 20px 28px;position:relative;overflow:hidden}
-#v-home .hero h1{font-size:40px;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
-#v-home .hero p{margin:0;opacity:.85;max-width:30ch}
-#v-home .hero svg{position:absolute;right:-20px;bottom:-10px;width:190px;opacity:.9}
+#v-home .hero{background:radial-gradient(130% 120% at 85% 0%,#2a8a62 0%,#1d6b4f 35%,#0f3d2e 75%);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 20px;position:relative;overflow:hidden;border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(15,61,46,.25)}
+#v-home .hero h1{font-size:30px;line-height:1.15;margin:18px 0 4px;letter-spacing:-.02em;position:relative}
+#v-home .hdeco{position:absolute;right:-40px;top:46px;width:280px;pointer-events:none;opacity:.9}
+#v-home .hbar{display:flex;align-items:center;gap:8px;position:relative}#v-home .hlogo{width:34px;height:34px;border-radius:9px;background:#fff;padding:2px}
+#v-home .hname{font-weight:900;font-size:19px;letter-spacing:-.01em}#v-home .hname em{font-style:normal;color:var(--y)}#v-home .hdate{margin-left:auto;font-size:13px;opacity:.8;font-weight:600}
+#v-home .hstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px;position:relative}
+#v-home .hstats div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px 4px;text-align:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#v-home .hstats b{display:block;font-size:20px;font-weight:900;line-height:1.1}#v-home .hstats small{font-size:11.5px;opacity:.8;font-weight:600}#v-home .hstats b.y{color:var(--y)}
+#v-home .hstart{display:flex;align-items:center;gap:12px;text-align:left;padding:0 16px;min-height:72px;box-shadow:0 6px 16px rgba(255,210,63,.45);margin-top:2px}
+#v-home .hstart .bi{font-size:28px}#v-home .hstart .bt2{flex:1}#v-home .hstart b{display:block;font-size:19px}#v-home .hstart small{font-size:13px;font-weight:600;opacity:.75}#v-home .hstart .ar{font-size:28px;opacity:.6}
+#v-home .rc{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:2px 0 12px;font-weight:400;min-height:0}
+#v-home .rc .h{display:flex;align-items:baseline;gap:8px}#v-home .rc .h small{color:var(--mut);font-weight:700;font-size:12px}#v-home .rc .h .dt{margin-left:auto;color:var(--mut);font-size:13px}
+#v-home .rc .m{display:flex;align-items:center;gap:12px;margin-top:6px}#v-home .rc .sc{font-size:34px;font-weight:900;color:var(--g);line-height:1}#v-home .rc .sc small{font-size:15px;color:var(--mut);margin-left:3px}
+#v-home .rc .cn{flex:1;min-width:0}#v-home .rc .cn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v-home .rc .cn span{color:var(--mut);font-size:13px}
+#v-home .rc .dots{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;margin-top:10px}#v-home .rc .dots i{height:8px;border-radius:4px;background:#e3e8e4}
+#v-home .rc .dots i.b{background:#2a6fdb}#v-home .rc .dots i.e{background:#ffb300}#v-home .rc .dots i.p{background:#3a9a5b}#v-home .rc .dots i.o{background:#f0a58f}#v-home .rc .dots i.d{background:#d9452b}
+#v-home .rc .lg{display:flex;gap:10px;margin-top:6px;font-size:11.5px;color:var(--mut)}#v-home .rc .lg i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:3px;vertical-align:middle}
+#v-home .empty{background:#fff;border:1px dashed #b9cbbf;border-radius:16px;padding:14px;margin:2px 0 12px}#v-home .empty b{color:var(--g)}#v-home .empty ol{margin:6px 0 0;padding-left:20px;color:var(--mut);font-size:14px;line-height:1.7}
+#v-home .hfoot{margin-top:16px;font-size:12.5px;text-align:center}
+#v-home .hero p{margin:0;opacity:.85;max-width:30ch;position:relative}
 #v-home .big{width:100%;min-height:64px;font-size:19px;border-radius:16px;margin-bottom:10px}
 #v-home .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#v-home .grid button{min-height:72px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:15px;background:#fff;border:1px solid var(--line)}
-#v-home .grid b{font-size:22px;color:var(--g)}
+#v-home .grid button{min-height:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 6px rgba(15,61,46,.06)}
+#v-home .grid i{width:34px;height:34px;border-radius:11px;background:#e8f2ec;color:var(--g);display:flex;align-items:center;justify-content:center}#v-home .grid i svg{width:20px;height:20px}#v-home .grid span{color:var(--mut);font-weight:700}
+#v-home .grid b{font-size:19px;color:var(--g);font-weight:900}
 </style>
 <section id="v-home" class="view on">
   <div class="hero">
-    <h1>골프차곡</h1>
-    <p>클럽을 누르면 그 자리와 클럽이 저장되고, 샷마다 거리가 지도에 그려집니다.</p>
-    <svg viewBox="0 0 200 140" aria-hidden="true"><ellipse cx="120" cy="120" rx="90" ry="22" fill="#1d6b4f"/><ellipse cx="128" cy="118" rx="7" ry="3" fill="#0a2a20"/><line x1="128" y1="118" x2="128" y2="30" stroke="#fff" stroke-width="3"/><path d="M128 30 L175 44 L128 58Z" fill="#ffd23f"/><path d="M20 128 Q70 40 122 112" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" opacity=".7"/></svg>
+    <svg class="hdeco" viewBox="0 0 400 300" aria-hidden="true"><path d="M-20 260C80 250 120 170 210 150S330 90 420 40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="60" stroke-linecap="round"/><path d="M40 280C110 200 190 120 330 70" fill="none" stroke="rgba(255,210,63,.35)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/><circle cx="330" cy="70" r="26" fill="rgba(143,220,117,.18)"/><line x1="330" y1="70" x2="330" y2="20" stroke="rgba(255,255,255,.5)" stroke-width="3"/><path d="M332 20l26 8-26 8z" fill="rgba(232,84,61,.8)"/></svg>
+    <div class="hbar"><img src="icon-192.png?v=2" alt="" class="hlogo"><span class="hname">골프<em>차곡</em></span><span class="hdate" id="hDate"></span></div>
+    <h1 id="hGreet">반가워요</h1>
+    <p id="hSub">오늘도 샷을 차곡차곡 쌓아 볼까요?</p>
+    <div class="hstats" id="hStats"></div>
   </div>
   <div class="body">
     <div id="fileNote" class="card" style="display:none;border-color:#f0c36d;background:#fff8e6"><b>파일로 직접 열었어요</b><div class="muted">카카오맵은 등록된 https 주소에서만 보여요. Netlify 등에 올린 주소로 열어 주세요.</div></div>
     <div id="installNote" class="card" style="display:none;border-color:#bcd7c6;background:#f1f8f3"></div>
     <div id="resumeBox"></div>
-    <button class="big acc" id="btnStart">라운드 시작 · 골프장 자동 찾기</button>
+    <button class="big acc hstart" id="btnStart"><span class="bi">⛳</span><span class="bt2"><b>라운드 시작</b><small>골프장을 자동으로 찾아요</small></span><span class="ar" aria-hidden="true">›</span></button>
+    <div id="hRecent"></div>
     <div class="grid">
-      <button id="btnHist"><b id="cntRounds">0</b>라운드 기록</button>
-      <button id="btnStats"><b>◎</b>내 통계</button>
-      <button id="btnSet"><b>⚙</b>내 클럽·설정</button>
+      <button id="btnHist"><i><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none"/><path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 13h3M8 16.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i><b id="cntRounds">0</b><span>라운드 기록</span></button>
+      <button id="btnStats"><i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></i><b id="hKpi">-</b><span>내 통계</span></button>
+      <button id="btnSet"><i><svg viewBox="0 0 24 24"><path d="M15 3l-7 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 18c-1.5 0-3 .6-3 1.6S6.3 21 8 21s3.2-.4 3.2-1.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></i><b id="hBag">-</b><span>내 클럽·설정</span></button>
     </div>
-    <p class="muted" style="margin-top:16px">기록은 이 휴대폰 브라우저에 저장됩니다. 설정에서 백업 파일로 내보낼 수 있어요.<br>지도 © Kakao · 골프장 정보 © OpenStreetMap</p>
+    <p class="muted hfoot">기록은 이 휴대폰 브라우저에 저장됩니다. 설정에서 백업 파일로 내보낼 수 있어요.<br>지도 © Kakao · 골프장 정보 © OpenStreetMap</p>
   </div>
 </section>
 
@@ -901,9 +956,29 @@ function installNote(){
 }
 
 /* ---------- 홈 ---------- */
+function homeExtra(){
+  const now=new Date(),H=now.getHours(),wk='일월화수목금토'[now.getDay()];
+  $('hDate').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 (${wk})`;
+  $('hGreet').textContent=H<5?'늦은 밤이에요':H<11?'좋은 아침이에요':H<17?'좋은 오후예요':'좋은 저녁이에요';
+  const fin=S.rounds.filter(r=>r.id!==S.activeId&&totals(r).n>0),full=fin.filter(r=>totals(r).n>=18);
+  const best=full.length?Math.min(...full.map(r=>totals(r).s)):null,avg=full.length?full.reduce((a,r)=>a+totals(r).s,0)/full.length:null;
+  const dr=fin.flatMap(r=>rStats(r).dr),dra=dr.length?dr.reduce((a,b)=>a+b,0)/dr.length:null;
+  const ph=fin.reduce((a,r)=>{const t=totals(r);return{p:a.p+t.p,n:a.n+t.n}},{p:0,n:0});
+  $('hSub').textContent=!fin.length?'첫 라운드를 기록해 볼까요?':best!=null?`라베 ${best}타 · 오늘은 그 기록을 깨 볼까요?`:'오늘도 샷을 차곡차곡 쌓아 볼까요?';
+  const st=[[S.rounds.length,'라운드'],[best??'-','베스트',1],[avg!=null?avg.toFixed(1):'-','평균 타수'],[dra!=null?fmt(Math.round(dra)):'-','드라이버']];
+  $('hStats').innerHTML=st.map(([v,l,y])=>`<div><b${y?' class="y"':''}>${v}</b><small>${l}</small></div>`).join('');
+  $('hKpi').textContent=ph.n?(ph.p/ph.n).toFixed(1)+'퍼트':'-';$('hKpi').title='홀당 퍼팅';
+  $('hBag').textContent=(S.bag||[]).length+'개';
+  const r=fin[0];
+  if(!r){$('hRecent').innerHTML=`<div class="empty"><b>처음이세요? 이렇게 쓰면 돼요</b><ol><li>골프장에서 <b>라운드 시작</b>을 누르면 골프장을 찾아요</li><li>샷 하기 전에 그 자리에서 클럽 버튼을 눌러요</li><li>홀이 끝나면 퍼팅 수를 넣고 다음 홀로 가요</li></ol></div>`;return}
+  const t=totals(r),d=t.s-t.par,ks=Object.keys(r.holes).map(Number).sort((a,b)=>a-b),dt=new Date(r.date);
+  const dots=Array.from({length:Math.max(18,ks.length?Math.max(...ks):0)},(_,i)=>{const h=r.holes[i+1];if(!h||!played(h))return'<i></i>';const x=hStrokes(h)-(h.par||4);return`<i class="${x<=-2?'e':x===-1?'b':x===0?'p':x===1?'o':'d'}"></i>`}).slice(0,27).join('');
+  $('hRecent').innerHTML=`<button class="rc" id="hRc"><div class="h"><small>최근 라운드</small><span class="dt">${dt.getMonth()+1}월 ${dt.getDate()}일</span></div><div class="m"><div class="sc">${t.s}<small>타</small></div><div class="cn"><b>${esc(r.course)}</b><span>${t.n}홀 · ${d>0?'+':''}${d} · 퍼팅 ${t.p}</span></div><span style="font-size:24px;color:var(--mut)">›</span></div><div class="dots">${dots}</div><div class="lg"><span><i style="background:#ffb300"></i>이글</span><span><i style="background:#2a6fdb"></i>버디</span><span><i style="background:#3a9a5b"></i>파</span><span><i style="background:#f0a58f"></i>보기</span><span><i style="background:#d9452b"></i>더블+</span></div></button>`;
+  $('hRc').onclick=()=>openDetail(r.id);
+}
 function renderHome(){
   $('fileNote').style.display=FILE_MODE?'block':'none';installNote();
-  $('cntRounds').textContent=S.rounds.length;
+  $('cntRounds').textContent=S.rounds.length;homeExtra();
   const r=active();
   $('resumeBox').innerHTML=r?`<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>${esc(r.course)}</b><div class="muted">진행 중 · ${r.cur}번째 홀 · ${totals(r).s}타</div></div><button class="pri" id="btnResume">이어하기</button></div>`:'';
   if(r){$('btnResume').onclick=()=>{goFull();show('round')}}
