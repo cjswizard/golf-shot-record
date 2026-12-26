@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-26.4">
+<meta name="app-version" content="2026-12-26.5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -43,40 +43,40 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
 .bshadow{position:absolute;left:-4px;top:-3px;width:8px;height:6px;border-radius:50%;background:rgba(11,34,25,.5)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 시작 화면: 로고가 그려지고 앱 이름이 올라옴 */
-#splash{position:fixed;inset:0;z-index:999;background:#0f3d2e;color:#fff;transition:opacity .6s,transform .6s}
-#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 42%,#1d6b4f 0%,#0f3d2e 55%,#082419 100%);opacity:0;animation:sFade .8s .35s forwards}
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 38%,#1d6b4f 0%,#0f3d2e 55%,#082419 100%);color:#fff;transition:opacity .6s,transform .6s}
 #splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
-/* 휴대폰이 띄우는 시작 화면(가운데 흰 동그라미 아이콘)과 같은 모습으로 시작해서 이어서 움직임 */
-#splash .swrap{position:absolute;left:50%;top:50%;width:168px;height:168px;margin:-84px 0 0 -84px;animation:sMove .7s .4s cubic-bezier(.3,0,.2,1) forwards}
-#splash .sbg{position:absolute;inset:0;border-radius:50%;background:#fff;animation:sBgOut .55s .35s cubic-bezier(.5,0,.6,1) forwards}
-#splash .slogo{position:absolute;left:9px;top:9px;width:150px;height:150px;overflow:visible}
-#splash .slogo .s6{transform-origin:133px 410px;animation:sBounce .7s 1s ease-out}
-#splash .fl{transform-origin:331px 100px;animation:sWave .9s 1s ease-in-out infinite alternate}
-#splash .glint{stroke-dasharray:10 110;stroke-dashoffset:120;opacity:0;animation:sGlint .8s 1.05s ease-in-out forwards}
-#splash .sname{position:absolute;left:0;right:0;top:calc(50% + 62px);display:flex;justify-content:center;gap:2px;font:900 44px/1 Pretendard,sans-serif;letter-spacing:-.02em}
+#splash .slogo{width:min(46vw,210px);height:auto;overflow:visible;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+#splash .s1{transform-origin:240px 300px;animation:sPop .55s cubic-bezier(.2,1.4,.4,1) both}
+#splash .s2{transform-origin:328px 204px;animation:sPop .45s .25s cubic-bezier(.2,1.5,.4,1) both}
+#splash .s3{animation:sFade .4s .5s both}
+#splash .s4{stroke-dasharray:100;stroke-dashoffset:100;animation:sDraw .7s .75s cubic-bezier(.5,0,.3,1) forwards}#splash .s4.sh{opacity:.9}
+#splash .s5{transform-origin:327px 206px;animation:sRise .45s 1.25s cubic-bezier(.2,1.5,.4,1) both}
+#splash .fl{transform-origin:331px 100px;animation:sWave 1s 1.6s ease-in-out infinite alternate}
+#splash .s6{transform-origin:133px 388px;animation:sDrop .6s .45s cubic-bezier(.3,1.6,.5,1) both}
+#splash .sname{display:flex;gap:2px;margin-top:22px;font:900 44px/1 Pretendard,sans-serif;letter-spacing:-.02em}
 #splash .sname span{display:inline-block;animation:sUp .5s cubic-bezier(.2,1.3,.4,1) both}
-#splash .sname span:nth-child(1){animation-delay:.95s}#splash .sname span:nth-child(2){animation-delay:1.05s}#splash .sname span:nth-child(3){animation-delay:1.15s;color:var(--y)}#splash .sname span:nth-child(4){animation-delay:1.25s;color:var(--y)}
-#splash .stag{position:absolute;left:0;right:0;top:calc(50% + 120px);text-align:center;font:600 15px Pretendard,sans-serif;color:#cfe0d6;animation:sFade .6s 1.55s both}
+#splash .sname span:nth-child(1){animation-delay:1.35s}#splash .sname span:nth-child(2){animation-delay:1.45s}#splash .sname span:nth-child(3){animation-delay:1.55s;color:var(--y)}#splash .sname span:nth-child(4){animation-delay:1.65s;color:var(--y)}
+#splash .stag{margin-top:12px;font:600 15px Pretendard,sans-serif;color:#cfe0d6;animation:sFade .6s 1.95s both}
+@keyframes sPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @keyframes sFade{from{opacity:0}to{opacity:1}}
-@keyframes sMove{to{transform:translateY(-64px) scale(1.22)}}
-@keyframes sBgOut{to{transform:scale(1.5);opacity:0}}
-@keyframes sBounce{0%{transform:none}30%{transform:translateY(-46px) scaleY(1.04)}55%{transform:none}68%{transform:translateY(-14px)}82%{transform:none}90%{transform:scale(1.08,.9)}100%{transform:none}}
+@keyframes sDraw{to{stroke-dashoffset:0}}
+@keyframes sRise{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
 @keyframes sWave{from{transform:skewY(-6deg) scaleX(.92)}to{transform:skewY(5deg)}}
-@keyframes sGlint{0%{opacity:0;stroke-dashoffset:120}15%{opacity:1}85%{opacity:1}100%{opacity:0;stroke-dashoffset:-10}}
+@keyframes sDrop{0%{transform:translateY(-260px);opacity:0}40%{opacity:1}to{transform:none;opacity:1}}
 @keyframes sUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="swrap"><div class="sbg"></div><svg class="slogo" viewBox="0 0 512 512" aria-hidden="true">
+<div id="splash" aria-hidden="true"><svg class="slogo" viewBox="0 0 512 512" aria-hidden="true">
 <g class="s1"><path d="M120 472C62 472 48 420 72 356C98 288 160 250 250 198C298 170 326 138 360 134C402 130 424 172 402 212C386 246 332 270 290 292C242 316 216 346 210 410C206 454 172 476 120 472Z" fill="#5bb05e" stroke="#3a8a44" stroke-width="10"/></g>
 <g class="s2"><ellipse cx="328" cy="204" rx="70" ry="40" transform="rotate(-8 328 204)" fill="#8fdc75" stroke="#4ea455" stroke-width="8"/></g>
 <path class="s3" d="M165 356L300 222" stroke="rgba(255,255,255,.65)" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 30" fill="none"/>
 <path class="s4 sh" d="M133 384C118 250 150 148 232 148C282 148 300 186 322 206" stroke="#6b7a72" stroke-width="36" stroke-linecap="round" fill="none" pathLength="100"/>
 <path class="s4" d="M133 384C118 250 150 148 232 148C282 148 300 186 322 206" stroke="#ffd23f" stroke-width="22" stroke-linecap="round" fill="none" pathLength="100"/>
-<path class="glint" d="M133 384C118 250 150 148 232 148C282 148 300 186 322 206" stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none" pathLength="100"/><g class="s5"><ellipse cx="327" cy="206" rx="13" ry="6" fill="#123"/><line x1="327" y1="206" x2="327" y2="78" stroke="#3a3f3c" stroke-width="9" stroke-linecap="round"/><path class="fl" d="M331 80L398 100L331 120Z" fill="#e8543d"/></g>
+<g class="s5"><ellipse cx="327" cy="206" rx="13" ry="6" fill="#123"/><line x1="327" y1="206" x2="327" y2="78" stroke="#3a3f3c" stroke-width="9" stroke-linecap="round"/><path class="fl" d="M331 80L398 100L331 120Z" fill="#e8543d"/></g>
 <g class="s6"><circle cx="133" cy="388" r="28" fill="#fff" stroke="#c9cfcb" stroke-width="3"/><circle cx="124" cy="381" r="3.4" fill="#d5dad6"/><circle cx="138" cy="377" r="3.4" fill="#d5dad6"/><circle cx="145" cy="390" r="3.4" fill="#d5dad6"/><circle cx="129" cy="395" r="3.4" fill="#d5dad6"/><circle cx="118" cy="393" r="3.4" fill="#d5dad6"/></g>
-</svg></div><div class="sname"><span>골</span><span>프</span><span>차</span><span>곡</span></div><div class="stag">샷을 차곡차곡, 나의 골프 기록</div></div>
+</svg><div class="sname"><span>골</span><span>프</span><span>차</span><span>곡</span></div><div class="stag">샷을 차곡차곡, 나의 골프 기록</div></div>
 <script>(function(){var s=document.getElementById('splash'),q=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=Date.now();
 function go(){if(!s||s.dataset.out)return;s.dataset.out=1;s.classList.add('out');setTimeout(function(){s.remove()},650)}
 s.addEventListener('pointerup',go);window.addEventListener('load',function(){setTimeout(go,Math.max(0,(q?700:3000)-(Date.now()-t0)))});setTimeout(go,6000)})()</script>
@@ -373,7 +373,6 @@ body.recm #v-detail .dmap>button,body.recm .mctl,body.recm #dBadge{display:none!
       <div class="row"><input id="newClub" placeholder="직접 추가 (예: 52도)" style="flex:1"><button id="addClub">추가</button></div></div>
     <div class="card"><b>OB 벌타 수</b><p class="muted" style="margin:4px 0">OB티(특설티)로 나가 치면 2벌타, 원래 자리에서 다시 치면(다시 친 샷도 기록) 1벌타로 두세요. 해저드는 1벌타예요.</p><div class="row"><select id="obPen"><option value="2">2벌타 (OB티 사용)</option><option value="1">1벌타 (다시 치기)</option></select></div></div>
     <div class="card"><b>거리 단위</b><div class="row"><select id="unit"><option value="m">미터 (m)</option><option value="yd">야드 (yd)</option></select></div></div>
-    <div class="card"><b>높낮이 표시</b><p class="muted" style="margin:4px 0">고도는 샷을 기록할 때 항상 같이 저장돼요. 켜면 현재 고도와 샷별 높이 차이(▲오르막 ▼내리막)가 보이고, 같은 홀의 고도가 3라운드 이상 모이면 그린까지 보정 거리도 나와요. 휴대폰 고도는 10m 넘게 틀릴 수 있으니 참고만 하세요. 비거리 기록은 바뀌지 않아요.</p><div class="row"><label><input type="checkbox" id="showAlt" style="width:22px;height:22px;min-height:0"> 표시</label></div></div>
     <div class="card"><b>지도 탭으로 위치 지정</b><p class="muted" style="margin:4px 0">GPS가 약하거나 집에서 연습할 때, 지도를 탭한 곳을 현재 위치로 씁니다.</p><div class="row"><label><input type="checkbox" id="tapMode" style="width:22px;height:22px;min-height:0"> 사용</label></div></div>
     <div class="card"><b>백업</b><div class="row"><button id="exp">백업 파일 저장</button><label class="muted"><input type="file" id="imp" accept=".json,application/json" style="display:none"><span style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e6ebe7;color:var(--ink);font-weight:600">백업 불러오기</span></label></div></div>
     <div class="card"><button class="dan" id="wipe">모든 기록 지우기</button></div>
@@ -1136,9 +1135,9 @@ function onPos(){
   const lastPt=(h.green&&h.putts>0)||h.cup?null:h.green||h.shots[h.shots.length-1];
   $('iFrom').textContent=me&&lastPt?fmt(hav(lastPt,me)):'-';
   $('iGreen').textContent=me&&h.target?fmt(hav(me,h.target)):'-';
-  const gu=S.showAlt&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
+  const gu=false&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
   put('iGreenH',gu==null?'':`${fmtRise(gu)} → 약 ${fmt(hav(me,h.target)+gu)}`);
-  put('iAlt',S.showAlt&&me&&me.alt!=null?`고도 ${Math.round(me.alt)}m${me.altAcc!=null?` ±${Math.round(me.altAcc)}`:''}`:'');
+  put('iAlt',false&&me&&me.alt!=null?`고도 ${Math.round(me.alt)}m${me.altAcc!=null?` ±${Math.round(me.altAcc)}`:''}`:'');
   autoDetect();
 }
 mapR.on('click',(la,lo)=>{if(!S.tapMode)return;manual={lat:la,lon:lo,acc:0,t:Date.now()};toast('위치 지정됨 — 이제 클럽을 누르세요');onPos()});
@@ -1331,7 +1330,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${S.showAlt&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${false&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   if($('v-detail').classList.contains('on'))drawDetail(true,'all');
 }
 /* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
@@ -1567,11 +1566,11 @@ function renderStats(){
 /* ---------- 설정 ---------- */
 function renderSet(){
   $('bag').innerHTML=allClubs().map(([c,n])=>`<label><input type="checkbox" data-c="${esc(c)}" ${S.bag.includes(c)?'checked':''}><span><b>${esc(c)}</b> <span class="muted">${esc(n===c?'':n)}</span></span></label>`).join('');
-  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;$('showAlt').checked=!!S.showAlt;$('obPen').value=String(obPen());
+  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;$('obPen').value=String(obPen());
 }
 $('bag').onchange=e=>{const c=e.target.dataset.c;if(!c)return;const order=allClubs().map(x=>x[0]);
   S.bag=e.target.checked?S.bag.concat(c):S.bag.filter(x=>x!==c);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));save()};
-$('showAlt').onchange=e=>{S.showAlt=e.target.checked;save()};
+
 $('addClub').onclick=()=>{const v=$('newClub').value.trim().slice(0,8);if(!v)return;if(allClubs().some(c=>c[0]===v))return toast('이미 있는 클럽이에요');
   S.custom=(S.custom||[]).concat(v);S.bag.push(v);const order=allClubs().map(x=>x[0]);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));$('newClub').value='';save();renderSet()};
 $('unit').onchange=e=>{S.unit=e.target.value;save()};
