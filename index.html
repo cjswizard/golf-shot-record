@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-26.1">
+<meta name="app-version" content="2026-12-26.2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -275,6 +275,16 @@ body.recm #v-detail .dmap>button,body.recm .mctl,body.recm #dBadge{display:none!
 .flyer.eg .m{transform:scaleX(-1)}.flyer.eg.rev .m{transform:none}
 .flyer span{display:inline-block;animation:flap .22s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .flyer.eg span{animation:glide .6s ease-in-out infinite alternate}
+/* 이글·알바트로스: 한 마리가 홀컵에서 앞으로 날아옴 */
+.bird1{position:absolute;z-index:2;width:0;height:0;animation:b1fly 3.4s cubic-bezier(.45,.05,.6,1) .1s both}
+.bird1 .bb{position:absolute;left:0;top:0;transform:translate(-50%,-60%);animation:b1bob .3s ease-in-out infinite alternate}
+.bird1 svg{display:block;width:120px;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));overflow:visible}.bird1.alba svg{width:150px}
+.bird1 .wl{transform-origin:94px 64px;animation:b1wl .3s ease-in-out infinite alternate}.bird1 .wr{transform-origin:106px 64px;animation:b1wr .3s ease-in-out infinite alternate}
+.bird1.alba .wl{transform-origin:128px 62px;animation-duration:.42s}.bird1.alba .wr{transform-origin:152px 62px;animation-duration:.42s}.bird1.alba .bb{animation-duration:.42s}
+@keyframes b1fly{0%{transform:translate(0,0) scale(.12);opacity:0}10%{opacity:1;transform:translate(calc(var(--dx)*.04),calc(var(--dy)*.08 - 20px)) scale(.28)}45%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.5 - 30px)) scale(.8);opacity:1}78%{transform:translate(var(--dx),var(--dy)) scale(2.1);opacity:.95}100%{transform:translate(var(--dx),calc(var(--dy) + 20px)) scale(4.2);opacity:0}}
+@keyframes b1wl{from{transform:rotate(-34deg)}to{transform:rotate(26deg)}}
+@keyframes b1wr{from{transform:rotate(34deg)}to{transform:rotate(-26deg)}}
+@keyframes b1bob{from{transform:translate(-50%,-56%)}to{transform:translate(-50%,-66%)}}
 .flyer.ab .wing{transform-origin:80px 30px;animation:wflap .5s ease-in-out infinite alternate}.flyer.ab svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 @keyframes fly{0%{transform:translate(0,0)}35%{transform:translate(calc(35vw + 50px),calc(var(--r,-120px) * .45))}65%{transform:translate(calc(65vw + 90px),calc(var(--r,-120px) * .3))}100%{transform:translate(calc(100vw + 280px),var(--r,-120px))}}
 @keyframes flyR{0%{transform:translate(0,0)}35%{transform:translate(calc(-35vw - 50px),calc(var(--r,-120px) * .45))}65%{transform:translate(calc(-65vw - 90px),calc(var(--r,-120px) * .3))}100%{transform:translate(calc(-100vw - 280px),var(--r,-120px))}}
@@ -1325,6 +1335,7 @@ function renderDetail(){
 }
 /* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
 const ALBA='<svg viewBox="0 0 160 60" width="150" height="56" aria-hidden="true"><g class="wing"><path d="M80 30 C60 18 35 14 4 20 C30 24 55 30 72 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M4 20 C14 20 22 21 28 22 L20 25 Z" fill="#2b2b2b"/><path d="M80 30 C100 18 125 14 156 20 C130 24 105 30 88 36 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M156 20 C146 20 138 21 132 22 L140 25 Z" fill="#2b2b2b"/></g><ellipse cx="80" cy="34" rx="16" ry="7" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><circle cx="97" cy="31" r="5" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/><path d="M101 30 L112 32 L101 33 Z" fill="#f2c14e" stroke="#a8862f" stroke-width=".8"/><circle cx="98.5" cy="30" r="1" fill="#222"/><path d="M64 34 L52 37 L64 37 Z" fill="#fff" stroke="#2b2b2b" stroke-width="1.2"/></svg>';
+const EAGLE_F='<svg viewBox="0 0 200 150" width="200" height="150" aria-hidden="true"><g class="wl"><path d="M92 62C72 40 42 28 4 30L16 40L4 47L20 54L8 61L26 66L16 73L36 76L30 84C54 84 78 78 94 72Z" fill="#5b3a1c" stroke="#24150a" stroke-width="2" stroke-linejoin="round"/><path d="M4 30L16 40L4 47L20 54L8 61L26 66L16 73" fill="none" stroke="#3b230f" stroke-width="2"/></g><g class="wr"><path d="M108 62C128 40 158 28 196 30L184 40L196 47L180 54L192 61L174 66L184 73L164 76L170 84C146 84 122 78 106 72Z" fill="#5b3a1c" stroke="#24150a" stroke-width="2" stroke-linejoin="round"/><path d="M196 30L184 40L196 47L180 54L192 61L174 66L184 73" fill="none" stroke="#3b230f" stroke-width="2"/></g><path d="M88 108L100 138L112 108Z" fill="#fff" stroke="#bbb" stroke-width="1.5"/><ellipse cx="100" cy="86" rx="19" ry="30" fill="#5b3a1c" stroke="#24150a" stroke-width="2"/><path d="M92 112l-3 9M96 113l-1 9M104 113l1 9M108 112l3 9" stroke="#f2b51c" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="50" r="16" fill="#fff" stroke="#c9c9c9" stroke-width="1.5"/><circle cx="94" cy="47" r="2.6" fill="#1b1b1b"/><circle cx="106" cy="47" r="2.6" fill="#1b1b1b"/><path d="M93 53Q100 51 107 53L101 66Q100 68 99 66Z" fill="#f2b51c" stroke="#a8740a" stroke-width="1.2"/></svg>',ALBA_F='<svg viewBox="0 0 280 130" width="280" height="130" aria-hidden="true"><g class="wl"><path d="M128 58C96 44 52 38 4 44C40 52 86 64 126 70Z" fill="#fff" stroke="#3a3a3a" stroke-width="2" stroke-linejoin="round"/><path d="M4 44C24 46 40 48 54 51L44 56C30 53 16 49 4 44Z" fill="#2e2e2e"/><path d="M56 52C80 56 104 62 126 68" fill="none" stroke="#9aa0a4" stroke-width="2"/></g><g class="wr"><path d="M152 58C184 44 228 38 276 44C240 52 194 64 154 70Z" fill="#fff" stroke="#3a3a3a" stroke-width="2" stroke-linejoin="round"/><path d="M276 44C256 46 240 48 226 51L236 56C250 53 264 49 276 44Z" fill="#2e2e2e"/><path d="M224 52C200 56 176 62 154 68" fill="none" stroke="#9aa0a4" stroke-width="2"/></g><path d="M130 92L140 112L150 92Z" fill="#e9ecee" stroke="#8a9094" stroke-width="1.5"/><ellipse cx="140" cy="74" rx="15" ry="24" fill="#fff" stroke="#8a9094" stroke-width="2"/><circle cx="140" cy="44" r="13" fill="#fff" stroke="#8a9094" stroke-width="1.5"/><path d="M131 41q3-3 6 0M143 41q3-3 6 0" stroke="#555" stroke-width="2" fill="none"/><circle cx="135" cy="43" r="2.2" fill="#1b1b1b"/><circle cx="145" cy="43" r="2.2" fill="#1b1b1b"/><path d="M136 48L144 48L141 64Q140 66 139 64Z" fill="#f6b3a6" stroke="#c77b6c" stroke-width="1.2"/><path d="M136 48L144 48L140 52Z" fill="#f2d16b"/></svg>';
 /* 나비: 날개 색을 여러 가지로 (노랑·빨강·검정·주황·파랑·흰색·분홍·보라) */
 const BFC=[['#ffd23f','#7a5a00'],['#e8443a','#5a0d08'],['#26262a','#000000'],['#ff8a1f','#5c2a00'],['#3d8bff','#0b2a66'],['#f4f4f0','#555555'],['#ff7ab8','#6b1f45'],['#9b5cff','#36176e']];
 function bfly(w,i){const[c,e]=BFC[i%BFC.length],sp=c==='#26262a'?'#ffffff':'rgba(255,255,255,.85)',z=w.toFixed(0);
@@ -1345,8 +1356,13 @@ function holeFx(h){
       const d=rnd(o.d[0],o.d[1]),w=i%3===2?i*o.gap:-rnd(.05,.55)*d;/* 셋 중 둘은 이미 날고 있는 중에서 시작 → 처음부터 화면 가득 */
       return `<div class="flyer ${cls}${i%2?' rev':''}" style="--y:${rnd(8,86).toFixed(0)}%;--d:${d.toFixed(2)}s;--w:${w.toFixed(2)}s;--r:${r.toFixed(0)}px"><div class="m">${mk(rnd(o.s[0],o.s[1]),k)}</div></div>`}).join('');
     if(R.k==='birdie')f.insertAdjacentHTML('beforeend',flock(24,'bf',(z,k)=>`<span style="animation-duration:${rnd(.15,.27).toFixed(2)}s">${bfly(z,k)}</span>`,{s:[30,58],d:[3.4,4.8],gap:.07}));
-    else if(R.k==='eagle')f.insertAdjacentHTML('beforeend',flock(11,'eg',z=>`<span style="font-size:${z.toFixed(0)}px">🦅</span>`,{s:[44,84],d:[3.6,4.8],gap:.1}));
-    else if(R.k==='alba')f.insertAdjacentHTML('beforeend',flock(9,'ab',z=>ALBA.replace('width="150" height="56"',`width="${z.toFixed(0)}" height="${(z*.373).toFixed(0)}"`),{s:[100,190],d:[4,5.2],gap:.14}));
+    else if(R.k==='eagle'||R.k==='alba'){
+      /* 한 마리가 홀컵에서 정면을 보고 날갯짓하며 솟아올라, 화면 가운데로 오며 커지다 사라짐 */
+      const r=S.rounds.find(x=>x.id===dId),cp=r&&(cupFor(r,dHole,h)||h.cup||h.green),fb=f.getBoundingClientRect();
+      let x0=fb.width/2,y0=fb.height*.62;
+      if(cp&&mapD.k){const q=mapD.scr([cp.lat,cp.lon]),mb=mapD.w.getBoundingClientRect();x0=q.x+mb.left-fb.left;y0=q.y+mb.top-fb.top}
+      x0=Math.max(30,Math.min(fb.width-30,x0));y0=Math.max(30,Math.min(fb.height-30,y0));
+      f.insertAdjacentHTML('beforeend',`<div class="bird1 ${R.k}" style="left:${x0.toFixed(0)}px;top:${y0.toFixed(0)}px;--dx:${(fb.width/2-x0).toFixed(0)}px;--dy:${(fb.height*.42-y0).toFixed(0)}px"><div class="bb">${R.k==='eagle'?EAGLE_F:ALBA_F}</div></div>`)}
     else if(R.k==='hio'){const col=['#ffd23f','#ff5d5d','#5dd3ff','#8cff6a','#ff9df2','#ffffff','#ffa63d'];
       /* 축포 18발 + 꽃가루 */
       for(let j=0;j<18;j++)fxT.push(setTimeout(()=>{const b=document.createElement('div');b.className='burst';b.style.left=rnd(8,92)+'%';b.style.top=rnd(8,62)+'%';
