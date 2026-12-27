@@ -165,7 +165,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;t
       <div class="card"><b id="dHoleT">홀</b><div class="shotlist" id="dShots"></div></div>
       <div class="sum" id="dSum"></div>
       <div class="card scroll"><table id="dCard"></table></div>
-      <div style="display:flex;gap:8px"><button class="pri" id="dResume" style="flex:1">이어서 기록</button><button class="pri" id="dShareVid" style="flex:1;background:#e8590c">공유 영상 만들기</button><button class="dan" id="dDel">삭제</button></div>
+      <div style="display:flex;gap:8px"><button class="pri" id="dResume" style="flex:1">이어서 기록</button><button class="dan" id="dDel">삭제</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="pri" id="dShareVid" style="flex:1;background:#e8590c">공유 영상 만들기</button></div>
     </div>
   </div>
 </section>
@@ -668,30 +669,55 @@ async function makeShareVideo(){
     const cx=(Math.max(...xs)+Math.min(...xs))/2, cy=(Math.max(...ys)+Math.min(...ys))/2;
     const P=p=>[W/2+(p.x-cx)*scale, Hh/2+40-(p.y-cy)*scale];
     const px=xy.map(P);
-    // 배경: 카카오 StaticMap 시도
-    let bgImg=null,bgMode='grass';
-    try{
-      if(window.kakao&&kakao.maps&&kakao.maps.StaticMap){
-        const mpp=1/scale; // meters per pixel needed
-        const res=[0.25,0.5,1,2,4,8,16,32,64,128,256,512,1024,2048];
-        let level=3,best=1e9; res.forEach((v,i)=>{const d=Math.abs(Math.log(v/mpp));if(d<best){best=d;level=i+1}});
-        const div=document.createElement('div');div.style.cssText='position:fixed;left:-9999px;top:0;width:720px;height:1280px';document.body.append(div);
-        const sm=new kakao.maps.StaticMap(div,{center:new kakao.maps.LatLng(lat0+(cy/ky),lon0+(cx/kx)),level,mapTypeId:kakao.maps.MapTypeId.SKYVIEW});
-        await new Promise(res2=>setTimeout(res2,2500));
-        const img=div.querySelector('img');
-        if(img&&img.src){
-          const im=new Image();im.crossOrigin='anonymous';
-          await new Promise((res2,rej)=>{im.onload=res2;im.onerror=rej;im.src=img.src});
-          const tc=document.createElement('canvas');tc.width=8;tc.height=8;const tctx=tc.getContext('2d');
-          tctx.drawImage(im,0,0,8,8); tctx.getImageData(0,0,1,1); // taint test
-          // rescale overlay to static map resolution
-          const smScale=1/res[level-1], ratio=smScale/scale;
-          for(let i=0;i<px.length;i++){px[i]=[W/2+(px[i][0]-W/2)*ratio, Hh/2+40+(px[i][1]-(Hh/2+40))*ratio]}
-          bgImg=im;bgMode='kakao-staticmap-level'+level;
+    // 배경: 카카오 StaticMap (화면 안 작은 div + 로딩 폴링 + 재시도)
+    let bgImg=null,bgMode='grass',bgFail='';
+    const loadImg=(src,co)=>new Promise((res2,rej)=>{const im=new Image();if(co)im.crossOrigin='anonymous';const to=setTimeout(()=>rej(new Error('이미지 로드 시간 초과')),8000);im.onload=()=>{clearTimeout(to);res2(im)};im.onerror=()=>{clearTimeout(to);rej(new Error('이미지 로드 실패'))};im.src=src});
+    async function tryStaticMap(mapType,divW,divH){
+      const mpp=1/scale*(divW/W); // static div CSS px 기준 m/px
+      const res=[0.25,0.5,1,2,4,8,16,32,64,128,256,512,1024,2048];
+      let level=res.findIndex(v=>v>=mpp)+1; if(level<1)level=res.length; // 샷 전체가 화면에 들어오는 가장 확대된 레벨
+      const div=document.createElement('div');
+      // 오프스크린(-9999px)이면 모바일 브라우저가 이미지 로드를 미룰 수 있어 화면 안에 둠
+      div.style.cssText=`position:fixed;left:0;top:0;width:${divW}px;height:${divH}px;opacity:0.01;pointer-events:none;z-index:-1`;
+      document.body.append(div);
+      try{
+        new kakao.maps.StaticMap(div,{center:new kakao.maps.LatLng(lat0+(cy/ky),lon0+(cx/kx)),level,mapTypeId:mapType});
+        // 가장 큰 img가 로드 완료될 때까지 폴링 (최대 8초)
+        let img=null;const tEnd=Date.now()+8000;
+        while(Date.now()<tEnd){
+          const imgs=[...div.querySelectorAll('img')].filter(i=>i.src);
+          imgs.sort((a,b)=>(b.naturalWidth*b.naturalHeight)-(a.naturalWidth*a.naturalHeight));
+          if(imgs[0]&&imgs[0].complete&&imgs[0].naturalWidth>100){img=imgs[0];break}
+          await new Promise(r2=>setTimeout(r2,150));
         }
-        div.remove();
-      }
-    }catch(e){bgImg=null;bgMode='grass-fallback:'+(e&&e.message||e)}
+        if(!img)throw new Error('정적지도 이미지가 뜨지 않음');
+        let im=null,lastErr=null;
+        for(const attempt of ['cors','fetch']){
+          try{
+            if(attempt==='cors')im=await loadImg(img.src,true);
+            else{const b=await (await fetch(img.src,{mode:'cors'})).blob();im=await loadImg(URL.createObjectURL(b),false)}
+            const tc=document.createElement('canvas');tc.width=8;tc.height=8;const tctx=tc.getContext('2d');
+            tctx.drawImage(im,0,0,8,8);tctx.getImageData(0,0,1,1); // taint test
+            break;
+          }catch(e){lastErr=e;im=null}
+        }
+        if(!im)throw lastErr||new Error('지도 이미지 변환 실패');
+        return {im,level,divW,resMpp:res[level-1]};
+      }finally{div.remove()}
+    }
+    try{
+      await Promise.race([kakaoReady,new Promise((_,rej)=>setTimeout(()=>rej(new Error('카카오맵 로드 시간 초과')),8000))]);
+      if(!(window.kakao&&kakao.maps&&kakao.maps.StaticMap))throw new Error('StaticMap 사용 불가');
+      const attempts=[[kakao.maps.MapTypeId.SKYVIEW,540,960],[kakao.maps.MapTypeId.HYBRID,540,960],[kakao.maps.MapTypeId.SKYVIEW,360,640]];
+      let got=null;const errs=[];
+      for(const [mt,dw,dh] of attempts){try{got=await tryStaticMap(mt,dw,dh);break}catch(e){errs.push(e.message||String(e))}}
+      if(!got)throw new Error(errs.join(' / '));
+      // 궤적 좌표를 정적지도 축척에 맞춤: 캔버스 px/m = (1/resMpp)*(W/divW)
+      const ratio=((1/got.resMpp)*(W/got.divW))/scale;
+      for(let i=0;i<px.length;i++){px[i]=[W/2+(px[i][0]-W/2)*ratio, Hh/2+40+(px[i][1]-(Hh/2+40))*ratio]}
+      bgImg=got.im;bgMode='kakao-staticmap-level'+got.level;
+    }catch(e){bgImg=null;bgFail=e.message||String(e);bgMode='grass-fallback:'+bgFail}
+    if(!bgImg)toast('지도 사진을 못 불러와 배경 없이 만들었어요');
     window.__shareVidState.bgMode=bgMode;
     const segsH=segs(h);
     const title=`${r.course} ${courseLbl(r,dHole)} ${inCourse(dHole)}번 홀 · Par ${h.par||4} · ${hStrokes(h)}타`;
@@ -743,10 +769,10 @@ async function makeShareVideo(){
     window.__shareVidState={bgMode,mime,size:blob.size,ext,done:true};
     window.__lastShareFile=file;
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title});toast('공유했어요');return}catch(e){if(e.name==='AbortError')return}
+      try{await navigator.share({files:[file],title});toast(bgImg?'공유했어요':'지도 사진을 못 불러와 배경 없이 만들었어요');return}catch(e){if(e.name==='AbortError')return}
     }
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.append(a);a.click();a.remove();
-    toast('영상 파일을 저장했어요');
+    toast(bgImg?'영상 파일을 저장했어요':'지도 사진을 못 불러와 배경 없이 저장했어요');
   }catch(e){window.__shareVidState.error=String(e&&e.message||e);toast('영상 만들기 실패: '+(e.message||e))}
   finally{btn.disabled=false;btn.textContent='공유 영상 만들기'}
 }
