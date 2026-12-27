@@ -692,9 +692,12 @@ async function makeShareVideo(){
         }
         if(!img)throw new Error('정적지도 이미지가 뜨지 않음');
         let im=null,lastErr=null;
-        for(const attempt of ['cors','fetch']){
+        // 카카오 정적지도 서버(spi.map.kakao.com)는 CORS 헤더가 없어 crossOrigin 재로드/fetch가 실기기에서 막힘.
+        // 이미지 프록시를 거치면 같은 카카오 이미지에 CORS 헤더가 붙어 캔버스 오염 없이 쓸 수 있음.
+        for(const attempt of ['cors','proxy','fetch']){
           try{
             if(attempt==='cors')im=await loadImg(img.src,true);
+            else if(attempt==='proxy')im=await loadImg('https://images.weserv.nl/?url='+encodeURIComponent(img.src.replace(/^https?:\/\//,''))+'&output=jpg',true);
             else{const b=await (await fetch(img.src,{mode:'cors'})).blob();im=await loadImg(URL.createObjectURL(b),false)}
             const tc=document.createElement('canvas');tc.width=8;tc.height=8;const tctx=tc.getContext('2d');
             tctx.drawImage(im,0,0,8,8);tctx.getImageData(0,0,1,1); // taint test
