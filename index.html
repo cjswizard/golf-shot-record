@@ -1492,9 +1492,9 @@ async function srvShare(force){
   const key=r.id+':'+n,sig=holeSig(h);
   if(!force){const v=await vGet(key);if(v&&v.srv&&v.sig===sig)return shareSheet()}
   const box=document.createElement('div');box.className='shm';
-  box.innerHTML=`<p style="font-size:20px">🎬 공유 영상 만드는 중</p><p style="font-weight:500;max-width:320px;text-align:center">위성지도 위에 이 홀 샷을 재생하며 녹화하고 있어요.<br><small>20~40초쯤 걸려요. 화면을 켠 채 잠시 기다려 주세요.</small></p><div style="width:240px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden"><div id="srvBar" style="height:100%;width:0;background:var(--y);transition:width .5s linear"></div></div><div class="bt"><button id="srvX">취소</button></div>`;
+  box.innerHTML=`<p style="font-size:20px">🎬 공유 영상 만드는 중</p><p style="font-weight:500;max-width:320px;text-align:center">위성지도 위에 이 홀 샷을 재생하며 녹화하고 있어요.<br><small>1분쯤 걸려요. 화면을 켠 채 잠시 기다려 주세요.</small></p><div style="width:240px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden"><div id="srvBar" style="height:100%;width:0;background:var(--y);transition:width .5s linear"></div></div><div class="bt"><button id="srvX">취소</button></div>`;
   document.body.appendChild(box);const ac=new AbortController(),t0=Date.now();
-  const tk=setInterval(()=>{const q=box.querySelector('#srvBar');if(q)q.style.width=Math.min(95,(Date.now()-t0)/350)+'%'},500);
+  const tk=setInterval(()=>{const q=box.querySelector('#srvBar');if(q)q.style.width=Math.min(95,(Date.now()-t0)/600)+'%'},500);
   const end=()=>{clearInterval(tk);box.remove()};box.querySelector('#srvX').onclick=()=>{ac.abort();end()};
   /* 그 라운드와, 홀컵 추정에 쓰는 같은 골프장 라운드 몇 개만 보냄 */
   const same=S.rounds.filter(x=>x.id!==r.id&&ckey(x.course)===ckey(r.course)).slice(0,4);
