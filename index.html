@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-28.4">
+<meta name="app-version" content="2026-12-28.5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -753,15 +753,8 @@ const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FA=1,FB=.42,FT=FA/(FA+FB),FN=Math.pow(FT,FA)*Math.pow(1-FT,FB);
 /* 높이 비율 0~1: 시작은 완만, 정점(약 0.7) 뒤 급하강 */
 const FLY=t=>t<=0||t>=1?0:Math.pow(t,FA)*Math.pow(1-t,FB)/FN;
-/* 클럽별 발사각·낙하각(도): 드라이버 13도, 아이언은 로프트가 클수록 높게 뜨고 가파르게 떨어짐 */
-const LAUNCH={DR:[13,38],'3W':[11.5,42],'5W':[12.5,44],'7W':[13.5,45],'3U':[12,45],'4U':[13,46],'5U':[14,47],'3I':[10.5,45],'4I':[11.5,46],'5I':[12.5,47],'6I':[14,48],'7I':[16,50],'8I':[18,50],'9I':[20.5,51],PW:[24,52],GW:[27,52],AW:[28,52],SW:[31,52],LW:[34,52]};
-/* 발사각으로 떠서 낙하각으로 떨어지는 높이 곡선 (거리 L m): h(x)=L(s0·x+(s1−2s0)x²+(s0−s1)x³) — 드라이버 230m면 정점 약 31m */
-function shotProf(club,L){
-  const[l,d]=LAUNCH[club]||[18,48],s0=Math.tan(l*Math.PI/180),s1=Math.max(s0+.05,Math.tan(d*Math.PI/180)),b=s1-2*s0,c=s0-s1,Lm=Math.max(1,L||100);
-  const f=x=>x<=0||x>=1?0:Lm*(s0*x+b*x*x+c*x*x*x);
-  const xa=(-2*b-Math.sqrt(4*b*b-12*c*s0))/(6*c),H=f(xa)||1;
-  return{f,H,n:x=>f(x)/H,ratio:H/Lm};
-}
+/* 샷 높이 곡선: 모든 클럽 같은 모양(FLY), 정점 높이만 거리에 따라 (발사각 조정은 되돌림) */
+function shotProf(club,L){const Lm=L||100;return{n:FLY,H:Math.max(14,Math.min(34,12+Lm*.085)),ratio:.24/1.8}}
 function affine(m){
   const W=m.w.clientWidth,Hh=m.w.clientHeight,o=m.sll(W/2,Hh/2),X=m.sll(W/2+2000,Hh/2),Y=m.sll(W/2,Hh/2+2000);
   const ax=(X[0]-o[0])/2000,bx=(X[1]-o[1])/2000,ay=(Y[0]-o[0])/2000,by=(Y[1]-o[1])/2000,det=ax*by-ay*bx;
@@ -769,7 +762,7 @@ function affine(m){
     px:p=>{const u=p[0]-o[0],v=p[1]-o[1];return{x:W/2+(u*by-v*ay)/det,y:Hh/2+(v*ax-u*bx)/det}}};
 }
 function arcPts(m,a,b,club,dm){
-  const T=affine(m),A=T.px(a),B=T.px(b),len=Math.hypot(B.x-A.x,B.y-A.y)||1,P=shotProf(club,dm),hgt=Math.min(len*Math.min(.42,1.8*P.ratio),140),out=[];
+  const T=affine(m),A=T.px(a),B=T.px(b),len=Math.hypot(B.x-A.x,B.y-A.y)||1,P=shotProf(club,dm),hgt=Math.min(len*.24,130),out=[];
   let nx=-(B.y-A.y)/len,ny=(B.x-A.x)/len;
   if(ny>.2||(Math.abs(ny)<=.2&&nx>0)){nx=-nx;ny=-ny}
   nx=nx*.75;ny=ny*.75-.25;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
