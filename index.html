@@ -891,13 +891,13 @@ function fly3D(m,todo,alive,flagAt,end){
   /* 기울이는 지도는 따로 한 층에 넣어, 선·글자·버튼이 늘 그 위에 보이게 */
   const kt=document.createElement('div');kt.className='kt';kt.style.perspective=P+'px';kt.style.perspectiveOrigin=`${ox}px ${oy}px`;
   w.insertBefore(kt,inn);kt.appendChild(inn);w.parentNode.classList.add('in3d');
-  let ang=0,zm=1,spin=0,dy=0,stopped=false;
+  let ang=0,zm=1,spin=0,dy=0,cx=0,cy=0,stopped=false;
   const stop=()=>{if(stopped)return;stopped=true;m._3dStop=null;ov.remove();inn.style.transform=base;w.insertBefore(inn,kt);kt.remove();w.parentNode.classList.remove('in3d');m.setBig(1)};
   m._3dStop=stop;
-  const setCam=()=>{inn.style.transform=`translate(${fx-W/2}px,${fy-Hh/2+dy}px) scale(${zm}) rotateX(${ang}deg) rotateZ(${spin}deg) translate(${W/2-fx}px,${Hh/2-fy}px) ${base}`};
+  const setCam=()=>{inn.style.transform=`translate(${fx-W/2}px,${fy-Hh/2+dy}px) scale(${zm}) rotateX(${ang}deg) rotateZ(${spin}deg) translate(${W/2-fx+cx}px,${Hh/2-fy+cy}px) ${base}`};
   /* 세로로 긴 페어웨이 그대로, 티 뒤 살짝 옆 위에서 내려다봄 (카메라가 공이 나는 면에서 비껴 있어야 높이가 보임)
      바닥 위 점(화면 좌표)과 높이(px) → 기울인 화면 좌표 */
-  const proj=(S,hp)=>{const M=new DOMMatrix(`translate(${fx}px,${fy+dy}px) scale(${zm}) rotateX(${ang}deg) rotateZ(${spin}deg) translate(${-fx}px,${-fy}px)`),q=M.transformPoint(new DOMPoint(S.x,S.y,hp||0)),k=P/(P-q.z);return{x:ox+(q.x-ox)*k,y:oy+(q.y-oy)*k,k}};
+  const proj=(S,hp)=>{const M=new DOMMatrix(`translate(${fx}px,${fy+dy}px) scale(${zm}) rotateX(${ang}deg) rotateZ(${spin}deg) translate(${cx-fx}px,${cy-fy}px)`),q=M.transformPoint(new DOMPoint(S.x,S.y,hp||0)),k=P/(P-q.z);return{x:ox+(q.x-ox)*k,y:oy+(q.y-oy)*k,k}};
   /* 샷마다 바닥 직선 + 실제 높이 (늦은 정점, 급하강) */
   const sh=todo.filter(f=>!f.skip).map(f=>{const a=m.scr(f.a),b=m.scr(f.b),px=Math.hypot(b.x-a.x,b.y-a.y)||1,mpp=(f.d||100)/px,apex=Math.max(14,Math.min(34,12+(f.d||100)*.085))*C.H/mpp;return{f,a,b,apex,q:0,state:0}});
   const flagS=flagAt?m.scr([flagAt.lat,flagAt.lon]):null,flagH=sh.length?7*1.5/((sh[0].f.d||100)/Math.hypot(sh[0].b.x-sh[0].a.x,sh[0].b.y-sh[0].a.y)||1):10;
@@ -922,6 +922,45 @@ function fly3D(m,todo,alive,flagAt,end){
   const steps=[{k:'tilt',from:0,to:1,dur:1600*TS}];
   sh.forEach(s=>{steps.push({k:'pin',s,dur:420});steps.push({k:'fly',s,dur:900+Math.min(1600,(s.f.d||100)*5)});steps.push({k:'land',s,dur:380})});
   steps.push({k:'hold',dur:600*TS});steps.push({k:'tilt',from:1,to:0,dur:1500*TS});
+  /* 드론 모드: 공 뒤를 낮게 따라가며 날아감 (티로 내려가 → 샷마다 공을 쫓고 → 다음 자리로 돌아섬 → 다시 위로) */
+  const DR=C.MODE==='drone';
+  if(DR){
+    const DA=C.DA||64,DZ=C.DZ||2.4,FYD=C.FYD||.7,lerp=(a,b,t)=>a+(b-a)*t;
+    const dirOf=s=>{let d=Math.atan2(s.b.x-s.a.x,-(s.b.y-s.a.y))*180/Math.PI;return-d+(C.DS??16)};
+    const cam0={ang:0,zm:1,spin:0,gx:fx,gy:fy,dy:0};let camA=cam0,camB=null;
+    const camAt=(g,sp,z,a)=>({ang:a??DA,zm:z??DZ,spin:sp,gx:g.x,gy:g.y,dy:0});
+    const apply=c=>{ang=c.ang;zm=c.zm;spin=c.spin;dy=c.dy;cx=fx-c.gx;cy=fy-c.gy};
+    /* 회전각은 가까운 쪽으로 */
+    const near=(a,b)=>{let d=((b-a)%360+540)%360-180;return a+d};
+    const mix=(A,B,t)=>({ang:lerp(A.ang,B.ang,t),zm:Math.exp(lerp(Math.log(A.zm),Math.log(B.zm),t)),spin:lerp(A.spin,near(A.spin,B.spin),t),gx:lerp(A.gx,B.gx,t),gy:lerp(A.gy,B.gy,t),dy:lerp(A.dy,B.dy,t)});
+    const ds=[];let prev={...cam0,gx:fx,gy:Hh/2};
+    /* 처음: 위에서 본 그대로(가운데 기준)에서 시작 */
+    cam0.gx=fx;cam0.gy=fy;
+    sh.forEach((s,i)=>{const sp=dirOf(s),c=camAt(s.a,sp);
+      ds.push({k:'go',A:i?null:cam0,B:c,dur:i?900:1800});
+      ds.push({k:'pin',s,dur:450});
+      ds.push({k:'fly',s,sp,dur:1300+Math.min(2000,(s.f.d||100)*6)});
+      ds.push({k:'land',s,dur:550})});
+    ds.push({k:'go',B:{...cam0},dur:1800,last:1});
+    let di=0,d0=null,camNow={...cam0};
+    const dframe=ts=>{
+      if(stopped)return;if(!alive()){stop();return}
+      const st=ds[di];if(d0===null){d0=ts;st.A=st.A||{...camNow};if(st.k==='pin')st.s.state=1}
+      const t=Math.min(1,(ts-d0)/st.dur);let cur=null;
+      if(st.k==='go')camNow=mix(st.A,st.B,ease(t));
+      else if(st.k==='fly'){st.s.state=2;const q=1-Math.pow(1-t,2.4);st.s.q=q;cur=st.s;
+        /* 공보다 조금 늦게 따라가고, 높이 뜰수록 살짝 물러남 */
+        const qc=Math.min(1,q*.97),g={x:st.s.a.x+(st.s.b.x-st.s.a.x)*qc,y:st.s.a.y+(st.s.b.y-st.s.a.y)*qc};
+        camNow=mix(st.A,camAt(g,st.sp,DZ*(1-.32*FLY(q)),DA-8*FLY(q)),Math.min(1,t*4))}
+      else if(st.k==='land'){camNow=mix(st.A,camAt(st.s.b,camNow.spin),ease(t))}
+      apply(camNow);render(cur);
+      if(t<1)return requestAnimationFrame(dframe);
+      if(st.k==='fly'){st.s.state=3;st.s.q=1}
+      di++;d0=null;if(di<ds.length){ds[di].A=null;return requestAnimationFrame(dframe)}
+      stop();end();
+    };
+    apply(cam0);cx=0;cy=0;render(null);return requestAnimationFrame(dframe);
+  }
   let si=0,t0=null;
   const frame=ts=>{
     if(stopped)return;if(!alive()){stop();return}
