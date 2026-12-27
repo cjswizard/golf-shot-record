@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-26.7">
+<meta name="app-version" content="2026-12-27.1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -468,7 +468,7 @@ function learnIdx(){
     for(const k in r.holes){const n=+k,h=r.holes[k],sub=courseLbl(r,n),i=inCourse(n);
       const C=I[ck]=I[ck]||{},U=C[sub]=C[sub]||{},e=U[i]=U[i]||{tees:[],greens:[],rises:[],par:null,pt:0};
       if(h.shots[0])e.tees.push({lat:h.shots[0].lat,lon:h.shots[0].lon});
-      if(h.cup)e.greens.push(h.cup);else if(h.green)e.greens.push(h.green);
+      if(h.cup)e.greens.push(h.cup);else if(h.green&&!offGreen(h))e.greens.push(h.green);
       const up=h.green?rise(h.shots[0],h.green):null;if(up!=null)e.rises.push(up);
       if(h.parU&&h.par&&r.date>=e.pt){e.par=h.par;e.pt=r.date}}}
   for(const c in I)for(const u in I[c])for(const i in I[c][u]){const e=I[c][u][i],g=e.greens;
@@ -485,7 +485,8 @@ function applyPars(r,b){for(let i=1;i<=9;i++){const h=r.holes[b*9+i];if(h&&!h.pa
 function H(r,n){return r.holes[n]||(r.holes[n]={par:knownPar(r,n),shots:[],putts:0,pen:0,green:null,target:null,log:[]})}
 const hStrokes=h=>h?h.shots.length+h.putts+h.pen:0;
 const played=h=>h&&hStrokes(h)>0;
-function segs(h){return h.shots.map((s,i)=>{const nx=h.shots[i+1]||h.green||h.cup;return{s,to:nx||null,d:nx?hav(s,nx):null}})}
+/* 마지막 샷은 그린(첫 퍼팅 자리)까지 — 그린 밖에서 퍼팅만 넣은 홀이면 어디까지 갔는지 모름 */
+function segs(h){const og=offGreen(h);return h.shots.map((s,i)=>{const nx=h.shots[i+1]||(og?null:h.green)||h.cup;return{s,to:nx||null,d:nx?hav(s,nx):null}})}
 function courseLbl(r,n){const k=n<=9?'front':n<=18?'back':'third';return r[k]||(n<=9?'전반':n<=18?'후반':'3부')}
 const inCourse=n=>(n-1)%9+1;
 /* 9홀이 안 되는 코스(6홀·8홀): 없는 홀은 건너뛰고 홀 번호를 이어서 셈 */
@@ -775,6 +776,16 @@ function cupFor(r,n,h){
   const last=h.shots[h.shots.length-1],dist=[0,2.5,8,12][Math.min(h.putts,3)];
   if(!last||!dist)return h.green;const dd=hav(last,h.green)||1,k=dist/dd;
   return{lat:h.green.lat+(h.green.lat-last.lat)*k,lon:h.green.lon+(h.green.lon-last.lon)*k};
+}
+/* 퍼터를 마지막 샷과 같은 자리에서 눌렀으면 그린 밖에서 퍼팅 수만 넣은 것 → 그린 위치로 쓰지 않음 */
+function offGreen(h){const l=h&&h.shots[h.shots.length-1];return!!(h&&!h.cup&&h.green&&h.putts>0&&l&&hav(l,h.green)<6)}
+/* 샷 보기에서 보여 줄 홀: 그린 밖에서 퍼팅만 넣은 홀은 홀컵을 그린 가운데에 두고, 퍼팅은 그 근처에서 시작한 것으로 그림 */
+function viewHole(r,n,h){
+  if(!offGreen(h))return{h,cup:cupFor(r,n,h)};
+  const l=h.shots[h.shots.length-1],L=r&&learned(r,n),ok=c=>c&&hav(c,l)>=6&&hav(c,l)<450;
+  const c=[L&&L.green,h.target].find(ok);if(!c)return{h,cup:cupFor(r,n,h)};
+  const d=[0,2.5,8,12][Math.min(h.putts,3)],st=d?dest(c,bearing(c,l),d):c;
+  return{h:Object.assign({},h,{green:Object.assign({},h.green,{lat:st.lat,lon:st.lon})}),cup:{lat:c.lat,lon:c.lon}};
 }
 /* OB·해저드 샷이 떨어진 자리 (지도와 공유 동영상이 같이 씀) */
 function penEnd(h,i,pp,cup,fb){
@@ -1335,7 +1346,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${false&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(viewHole(r,dHole,h).h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${false&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   if($('v-detail').classList.contains('on'))drawDetail(true,'all');
 }
 /* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
@@ -1363,7 +1374,7 @@ function holeFx(h){
     if(R.k==='birdie')f.insertAdjacentHTML('beforeend',flock(24,'bf',(z,k)=>`<span style="animation-duration:${rnd(.15,.27).toFixed(2)}s">${bfly(z,k)}</span>`,{s:[30,58],d:[3.4,4.8],gap:.07}));
     else if(R.k==='eagle'||R.k==='alba'){
       /* 한 마리가 홀컵에서 정면을 보고 날갯짓하며 솟아올라, 화면 가운데로 오며 커지다 사라짐 */
-      const r=S.rounds.find(x=>x.id===dId),cp=r&&(cupFor(r,dHole,h)||h.cup||h.green),fb=f.getBoundingClientRect();
+      const r=S.rounds.find(x=>x.id===dId),cp=r&&(viewHole(r,dHole,h).cup||h.cup||h.green),fb=f.getBoundingClientRect();
       let x0=fb.width/2,y0=fb.height*.62;
       if(cp&&mapD.k){const q=mapD.scr([cp.lat,cp.lon]),mb=mapD.w.getBoundingClientRect();x0=q.x+mb.left-fb.left;y0=q.y+mb.top-fb.top}
       x0=Math.max(30,Math.min(fb.width-30,x0));y0=Math.max(30,Math.min(fb.height-30,y0));
@@ -1395,9 +1406,9 @@ let dMove=false,recDone=null;
 function drawDetail(fit,anim){
   clearFx();cupBtn(S.rounds.find(x=>x.id===dId)?.holes[dHole]);
   {const hh=S.rounds.find(x=>x.id===dId)?.holes[dHole];$('dRec').hidden=!(hh&&played(hh));if(hh)$('dRec').textContent=hh.recAt?'📤 공유하기':'🎥 공유용 기록'}
-  const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h=r.holes[dHole];
-  const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,dHole,h);if(cp)pts.push([cp.lat,cp.lon])}
-  const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,cupFor(r,dHole,h),anim?()=>{holeFx(h);if(recDone)recDone(h)}:null);else layD.clear()};
+  const r=S.rounds.find(x=>x.id===dId);if(!r)return;const h0=r.holes[dHole],V=h0?viewHole(r,dHole,h0):{},h=V.h;
+  const pts=[];if(h){h.shots.forEach(x=>pts.push([x.lat,x.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=V.cup;if(cp)pts.push([cp.lat,cp.lon])}
+  const go=()=>{if(h)drawHole(mapD,layD,h,false,null,anim,V.cup,anim?()=>{holeFx(h);if(recDone)recDone(h)}:null);else layD.clear()};
   if(mapD._gl)mapD._gl(true);
   if(fit){const doFit=()=>{const g=h&&(h.cup||h.green||h.shots[h.shots.length-1]),t=h&&h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);
       if(pts.length)mapD.fit(pts,2,true);else if(r.center)mapD.view(r.center.lat,r.center.lon,4)};
@@ -1436,7 +1447,7 @@ function recMode(){
     addEventListener('pointerup',tap,true);
     /* 화면 크기가 바뀐 지도를 다시 맞추고, 궤적 없이 먼저 보여 줌 */
     setTimeout(()=>{mapD.relayout();clearFx();if(mapD._3dStop)mapD._3dStop();mapD._tok=(mapD._tok||0)+1;mapD._redraw=null;layD.clear();mapD.padT=130;mapD.padB=110;
-      const pts=[];h.shots.forEach(q=>pts.push([q.lat,q.lon]));if(h.green)pts.push([h.green.lat,h.green.lon]);const cp=cupFor(r,n,h);if(cp)pts.push([cp.lat,cp.lon]);
+      const V=viewHole(r,n,h),pts=[];V.h.shots.forEach(q=>pts.push([q.lat,q.lon]));if(V.h.green)pts.push([V.h.green.lat,V.h.green.lon]);const cp=V.cup;if(cp)pts.push([cp.lat,cp.lon]);
       const g=h.cup||h.green||h.shots[h.shots.length-1],t=h.shots[0];mapD.setRot(rotOn()&&t&&g&&hav(t,g)>30?-bearing(t,g):0);if(pts.length)mapD.fit(pts,2,true);mapD.padT=mapD.padB=0;layD.clear()},80);
     [['2',1000],['1',2000]].forEach(([v,d])=>tm.push(setTimeout(()=>cd.textContent=v,d)));
     tm.push(setTimeout(()=>{cd.remove();
