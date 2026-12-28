@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-28.8">
+<meta name="app-version" content="2026-12-28.9">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -84,9 +84,9 @@ s.addEventListener('pointerup',go);window.addEventListener('load',function(){set
 <!-- 홈 -->
 <style>
 #v-home .hero{background:radial-gradient(130% 120% at 85% 0%,#2a8a62 0%,#1d6b4f 35%,#0f3d2e 75%);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 20px;position:relative;overflow:hidden;border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(15,61,46,.25)}
-#v-home .hero h1{font-size:23px;line-height:1.35;margin:18px 0 6px;letter-spacing:-.02em;position:relative;max-width:16em;word-break:keep-all;min-height:2.7em;display:flex;align-items:flex-end}
+#v-home .hero h1{font-size:23px;line-height:1.35;margin:18px 0 6px;letter-spacing:-.02em;position:relative;word-break:keep-all;min-height:2.7em;padding-right:4px;text-wrap:balance}
 #v-home .hq{transition:opacity .45s,transform .45s}#v-home .hq.out{opacity:0;transform:translateY(-6px)}
-#v-home .hq p{font-size:14px;color:var(--y);opacity:.95}
+#v-home .hq .qa{font-size:14px;font-weight:700;color:var(--y);letter-spacing:0;white-space:nowrap;margin-left:2px}
 #v-home .hdeco{position:absolute;right:-40px;top:46px;width:280px;pointer-events:none;opacity:.9}
 #v-home .hbar{display:flex;align-items:center;gap:8px;position:relative}#v-home .hlogo{width:34px;height:34px;border-radius:9px;background:#fff;padding:2px}
 #v-home .hname{font-weight:900;font-size:19px;letter-spacing:-.01em}#v-home .hname em{font-style:normal;color:var(--y)}#v-home .hdate{margin-left:auto;font-size:13px;opacity:.8;font-weight:600}
@@ -115,7 +115,7 @@ s.addEventListener('pointerup',go);window.addEventListener('load',function(){set
   <div class="hero">
     <svg class="hdeco" viewBox="0 0 400 300" aria-hidden="true"><path d="M-20 260C80 250 120 170 210 150S330 90 420 40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="60" stroke-linecap="round"/><path d="M40 280C110 200 190 120 330 70" fill="none" stroke="rgba(255,210,63,.35)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/><circle cx="330" cy="70" r="26" fill="rgba(143,220,117,.18)"/><line x1="330" y1="70" x2="330" y2="20" stroke="rgba(255,255,255,.5)" stroke-width="3"/><path d="M332 20l26 8-26 8z" fill="rgba(232,84,61,.8)"/></svg>
     <div class="hbar"><img src="icon-192.png?v=2" alt="" class="hlogo"><span class="hname">골프<em>차곡</em></span><span class="hdate" id="hDate"></span></div>
-    <div class="hq" id="hQuote"><h1 id="hGreet">골프에서 가장 중요한 샷은 다음 샷이다.</h1><p id="hSub">— 벤 호건</p></div>
+    <div class="hq" id="hQuote"><h1 id="hGreet">“골프에서 가장 중요한 샷은 다음 샷이다.” <span class="qa">— 벤 호건</span></h1></div>
     <div class="hstats" id="hStats"></div>
   </div>
   <div class="body">
@@ -1029,7 +1029,7 @@ function showQuote(next){
   let k=+(localStorage.getItem('gcQuote')||0);if(next)k++;else if(!showQuote.done){showQuote.done=1;k++}
   k=((k%QUOTES.length)+QUOTES.length)%QUOTES.length;try{localStorage.setItem('gcQuote',k)}catch(e){}
   const [q,a]=QUOTES[k],box=$('hQuote');
-  const put=()=>{$('hGreet').textContent=q;$('hSub').textContent='— '+a;box.classList.remove('out')};
+  const put=()=>{$('hGreet').innerHTML=`“${esc(q)}” <span class="qa">— ${esc(a)}</span>`;box.classList.remove('out')};
   if(next){box.classList.add('out');setTimeout(put,450)}else put();
   clearTimeout(qTimer);qTimer=setTimeout(()=>{if($('v-home').classList.contains('on')&&!document.hidden)showQuote(true);else qTimer=null},10000);
 }
