@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-30.6">
+<meta name="app-version" content="2026-12-30.7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -149,8 +149,12 @@ s.addEventListener('pointerup',go);window.addEventListener('load',function(){set
 .mctl button.sm{font-size:12px}.mctl button.on{background:var(--g);color:#fff}
 .kshield{position:absolute;inset:0;z-index:5;touch-action:pan-y}
 .kcopy{position:absolute;right:6px;bottom:4px;z-index:6;font:10px sans-serif;color:#333;background:rgba(255,255,255,.75);padding:1px 4px;border-radius:4px;display:none}
-#v-round .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#fff;border-bottom:1px solid var(--line)}
-#v-round .info div{padding:6px 8px;text-align:center;border-right:1px solid var(--line)}#v-round .info div:nth-child(2){border:0}
+#v-round .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-bottom:1px solid var(--line)}
+#v-round .info div{padding:6px 8px;text-align:center;border-right:1px solid var(--line)}#iMates{background:none;border:0;border-radius:0;min-height:0;padding:0 4px;color:inherit;font-weight:400;min-width:0;text-align:center}#iMates small{display:block}#iMates b{display:block;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mts span{background:#e8f2ec;color:var(--g);border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px}
+.mbox{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:380px;max-height:100%;overflow:auto}.mbox b.t{font-size:18px}
+.mbox .mts button{min-height:40px;border-radius:999px;padding:0 14px;background:#eef1ee;color:var(--ink);font-weight:700}.mbox .mts button.on{background:var(--g);color:#fff}
+.mbox .ad{display:flex;gap:8px;margin-top:14px}.mbox .ad input{flex:1;min-width:0}
 #v-round .info small{display:block;color:var(--mut);font-size:12px}#v-round .info b{font-size:19px}
 #v-round .pad{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
 #clubs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -202,6 +206,7 @@ button.pent{background:#fdecea;border:0;border-radius:8px;padding:2px 7px;min-he
   <div class="info">
     <div><small>마지막 샷부터</small><b id="iFrom">-</b></div>
     <div><small>그린까지</small><b id="iGreen">-</b><small id="iGreenH" hidden></small></div>
+    <button type="button" id="iMates" aria-label="동반자 기록"><small>동반자</small><b id="iMatesN">+ 추가</b></button>
     <div hidden><small id="iGpsL">GPS</small><b id="iGps">-</b><small id="iAlt" hidden></small></div>
   </div>
   <div class="pad">
@@ -227,7 +232,7 @@ button.pent{background:#fdecea;border:0;border-radius:8px;padding:2px 7px;min-he
 </style>
 <section id="v-hist" class="view">
   <div class="top"><button class="back" aria-label="홈으로">←</button><h1>라운드 기록</h1></div>
-  <div class="body"><input id="hSearch" placeholder="골프장 이름으로 찾기" style="width:100%;margin-bottom:12px"><div id="hList"></div></div>
+  <div class="body"><input id="hSearch" placeholder="골프장·동반자 이름으로 찾기" style="width:100%;margin-bottom:12px"><div id="hList"></div></div>
 </section>
 
 <!-- 라운드 상세 -->
@@ -347,6 +352,7 @@ body.recm #v-detail .dmap>button,body.recm .mctl,body.recm #dBadge{display:none!
     <div class="card"><b>이번 라운드</b><div class="hgrid" id="mHi"></div></div>
     <div class="card scroll"><div class="muted" style="font-size:12px;margin-bottom:6px">홀 번호를 누르면 그 홀 샷을 볼 수 있어요</div><table id="dCard"></table></div>
     <div id="dPen"></div>
+    <div class="card"><div style="display:flex;align-items:center"><b style="flex:1">동반자</b><button type="button" id="mMates" style="min-height:38px">✎ 수정</button></div><div id="mMatesL"></div></div>
     <div class="card"><label for="mNote"><b>나의 소감</b></label><textarea id="mNote" rows="4" placeholder="오늘 라운드는 어땠나요? 잘된 점, 아쉬운 점, 다음에 해 볼 것…"></textarea><small class="muted" id="mNoteS"></small></div>
     <div style="display:flex;gap:8px"><button id="dResume" style="flex:1">이어서 기록</button><button class="dan" id="dDel">삭제</button></div>
   </div>
@@ -953,7 +959,10 @@ function fly3D(m,todo,alive,flagAt,end){
     const DA=C.DA||64,DZ=C.DZ||2.4,FYD=C.FYD||.7,lerp=(a,b,t)=>a+(b-a)*t;
     const dirOf=s=>{let d=Math.atan2(s.b.x-s.a.x,-(s.b.y-s.a.y))*180/Math.PI;return-d+(C.DS??16)};
     const cam0={ang:0,zm:1,spin:0,gx:fx,gy:fy,dy:0};let camA=cam0,camB=null;
-    const camAt=(g,sp,z,a)=>({ang:a??DA,zm:z??DZ,spin:sp,gx:g.x,gy:g.y,dy:0});
+    /* 그린에 가까울수록 확대: 그린까지 220m부터 서서히, 그린에서 GZ배 (드론 높이·각도는 그대로) */
+    const GZ=C.GZ||1.9,goal=flagAt?m.scr([flagAt.lat,flagAt.lon]):sh[sh.length-1].b,f0=sh[0],mpp=(f0.f.d||100)/(Math.hypot(f0.b.x-f0.a.x,f0.b.y-f0.a.y)||1);
+    const zAt=g=>{const u=Math.max(0,Math.min(1,1-Math.hypot(goal.x-g.x,goal.y-g.y)*mpp/220));return DZ*Math.pow(GZ,u*u*(3-2*u))};
+    const camAt=(g,sp,z,a)=>({ang:a??DA,zm:z??zAt(g),spin:sp,gx:g.x,gy:g.y,dy:0});
     const apply=c=>{ang=c.ang;zm=c.zm;spin=c.spin;dy=c.dy;cx=fx-c.gx;cy=fy-c.gy};
     /* 회전각은 가까운 쪽으로 */
     const near=(a,b)=>{let d=((b-a)%360+540)%360-180;return a+d};
@@ -966,7 +975,7 @@ function fly3D(m,todo,alive,flagAt,end){
       ds.push({k:'pin',s,dur:450});
       ds.push({k:'fly',s,sp,dur:1300+Math.min(2000,(s.f.d||100)*6)});
       ds.push({k:'land',s,dur:550})});
-    ds.push({k:'go',B:{...cam0},dur:1800,last:1});
+    ds.push({k:'hold',dur:600});ds.push({k:'go',B:{...cam0},dur:1800,last:1});
     let di=0,d0=null,camNow={...cam0};
     const dframe=ts=>{
       if(stopped)return;if(!alive()){stop();return}
@@ -976,7 +985,7 @@ function fly3D(m,todo,alive,flagAt,end){
       else if(st.k==='fly'){st.s.state=2;const q=1-Math.pow(1-t,2.4);st.s.q=q;cur=st.s;
         /* 공보다 조금 늦게 따라감 */
         const qc=Math.min(1,q*.97),g={x:st.s.a.x+(st.s.b.x-st.s.a.x)*qc,y:st.s.a.y+(st.s.b.y-st.s.a.y)*qc};
-        camNow=mix(st.A,camAt(g,st.sp,DZ,DA),Math.min(1,t*4))}  /* 드론 높이·각도는 고정, 앞으로만 따라감 */
+        camNow=mix(st.A,camAt(g,st.sp),Math.min(1,t*4))}  /* 드론 높이·각도는 고정, 앞으로만 따라감 */
       else if(st.k==='land'){camNow=mix(st.A,camAt(st.s.b,camNow.spin),ease(t))}
       apply(camNow);render(cur);
       if(t<1)return requestAnimationFrame(dframe);
@@ -1187,7 +1196,7 @@ function greenRise(r,h,me){
 function renderRound(){
   const r=active();if(!r)return show('home');
   const n=r.cur,h=H(r,n);
-  $('rCourse').textContent=r.course;
+  $('rCourse').textContent=r.course;{const q=r.mates||[];$('iMatesN').textContent=!q.length?'+ 추가':q.length===1?q[0]:q.length+'명'}
   $('rSub').textContent=`${courseLbl(r,n)} 코스 · ${inCourse(n)}번 홀 ✎`;
   $('hNum').textContent=holeNo(r,n);
   $('cPar').textContent='Par '+(h.par||4);
@@ -1234,7 +1243,10 @@ function onPos(){
   $('iGps').textContent=me?(S.tapMode&&manual?'탭':'±'+Math.round(me.acc)+'m'):'찾는 중';
   /* 홀아웃했거나 아직 샷이 없으면 표시하지 않음 */
   const lastPt=(h.green&&h.putts>0)||h.cup?null:h.green||h.shots[h.shots.length-1];
-  $('iFrom').textContent=me&&lastPt?fmt(hav(lastPt,me)):'-';
+  /* 티샷(첫 샷·드라이버)을 누른 뒤 티 근처에 있는 동안은 GPS가 흔들린 값만 보이므로 숨기고, 공 쪽으로 걸어 나가면 보여 줌 */
+  const teeShot=lastPt&&lastPt!==h.green&&(h.shots.length===1||lastPt.club==='DR');
+  const near=teeShot&&me&&hav(lastPt,me)<Math.max(50,2*((lastPt.acc||0)+(me.acc||0)));
+  $('iFrom').textContent=me&&lastPt&&!near?fmt(hav(lastPt,me)):'-';
   $('iGreen').textContent=me&&h.target?fmt(hav(me,h.target)):'-';
   const gu=false&&me&&h.target?greenRise(r,h,me):null,put=(id,t)=>{$(id).hidden=!t;$(id).textContent=t};
   put('iGreenH',gu==null?'':`${fmtRise(gu)} → 약 ${fmt(hav(me,h.target)+gu)}`);
@@ -1313,14 +1325,30 @@ $('rCourse').onclick=async()=>{
   const r=active();const hint=r.nearby&&r.nearby.length>1?`\n근처: ${r.nearby.join(', ')}`:'';
   const v=await askText('골프장 이름'+hint,r.course);if(v&&v.trim()){r.course=v.trim();save();renderRound()}
 };
+/* ---------- 동반자: 이름을 넣거나, 예전에 함께 친 사람을 눌러서 고름 ---------- */
+const matesHTML=r=>(r.mates||[]).length?`<div class="mts">${r.mates.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">함께 친 사람을 적어 두세요.</p>';
+function editMates(r,done){
+  const cnt={};S.rounds.forEach(x=>(x.mates||[]).forEach(n=>cnt[n]=(cnt[n]||0)+1));
+  const sel=(r.mates||[]).slice(),names=sel.concat(Object.keys(cnt).filter(n=>!sel.includes(n)).sort((a,b)=>cnt[b]-cnt[a]).slice(0,20));
+  const box=document.createElement('div');box.className='shm';
+  box.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-label="동반자"><b class="t">동반자</b><div class="muted" style="margin-top:4px">함께 치는 사람을 고르거나 이름을 추가하세요.</div><div class="mts" id="mtL"></div><div class="ad"><input id="mtI" placeholder="이름 (예: 김철수)" maxlength="12" autocomplete="off"><button id="mtA">추가</button></div><div class="ad"><button id="vX" style="flex:1">취소</button><button id="mtOk" class="pri" style="flex:1">저장</button></div></div>';
+  document.body.appendChild(box);const q=i=>box.querySelector(i);
+  const draw=()=>{q('#mtL').innerHTML=names.map((n,i)=>`<button type="button" data-i="${i}" class="${sel.includes(n)?'on':''}" aria-pressed="${sel.includes(n)}">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')};
+  const add=()=>{q('#mtI').value.split(/[,，、]/).map(x=>x.trim().slice(0,12)).filter(Boolean).forEach(n=>{if(!names.includes(n))names.push(n);if(!sel.includes(n))sel.push(n)});q('#mtI').value='';draw()};
+  q('#mtL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=names[+b.dataset.i],k=sel.indexOf(n);k<0?sel.push(n):sel.splice(k,1);draw()};
+  q('#mtA').onclick=add;q('#mtI').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}};
+  q('#vX').onclick=()=>box.remove();q('#mtOk').onclick=()=>{add();r.mates=sel;save();box.remove();done()};draw();
+}
+$('iMates').onclick=()=>{const r=active();if(r)editMates(r,renderRound)};
+$('mMates').onclick=()=>{const r=S.rounds.find(x=>x.id===dId);if(r)editMates(r,()=>{$('mMatesL').innerHTML=matesHTML(r)})};
 $('rSub').onclick=()=>{const r=active();pickSub(r,Math.floor((r.cur-1)/9))};
 
 /* ---------- 기록 목록 ---------- */
 function renderHist(){
   const q=$('hSearch').value.trim();
-  const rs=S.rounds.filter(r=>!q||r.course.includes(q));
+  const rs=S.rounds.filter(r=>!q||r.course.includes(q)||(r.mates||[]).some(n=>n.includes(q)));
   $('hList').innerHTML=rs.length?rs.map(r=>{const t=totals(r),d=new Date(r.date);
-    return `<div class="rlw"><button class="rl" data-id="${esc(r.id)}"><div class="s">${t.s||'-'}</div><div class="m"><b>${esc(r.course)}</b><span class="muted">${d.toLocaleDateString('ko-KR')} · ${t.n}홀 · 퍼팅 ${t.p}${t.n?` · ${t.s-t.par>=0?'+':''}${t.s-t.par}`:''}${r.id===S.activeId?' · 진행 중':''}</span></div><span aria-hidden="true">›</span></button><button class="rdel" data-del="${esc(r.id)}" aria-label="${esc(r.course)} 기록 삭제">삭제</button></div>`}).join('')
+    return `<div class="rlw"><button class="rl" data-id="${esc(r.id)}"><div class="s">${t.s||'-'}</div><div class="m"><b>${esc(r.course)}</b><span class="muted">${d.toLocaleDateString('ko-KR')} · ${t.n}홀 · 퍼팅 ${t.p}${t.n?` · ${t.s-t.par>=0?'+':''}${t.s-t.par}`:''}${r.id===S.activeId?' · 진행 중':''}${(r.mates||[]).length?`<br>👥 ${esc(r.mates.join(', '))}`:''}</span></div><span aria-hidden="true">›</span></button><button class="rdel" data-del="${esc(r.id)}" aria-label="${esc(r.course)} 기록 삭제">삭제</button></div>`}).join('')
     :'<p class="muted">아직 기록이 없어요. 홈에서 라운드를 시작해 보세요.</p>';
 }
 $('hSearch').oninput=renderHist;
@@ -1392,6 +1420,7 @@ function renderSum(){
   let head='<tr><th>홀</th>',par='<tr><th>Par</th>',sc='<tr><th>타수</th>',pt='<tr><th>퍼팅</th>',dr='<tr><th>티샷</th>';
   ks.forEach(k=>{const x=r.holes[k],d=hStrokes(x)-(x.par||4),g=segs(x)[0];head+=`<th data-h="${k}">${holeNo(r,k)}</th>`;par+=`<td data-h="${k}">${x.par||4}</td>`;sc+=`<td data-h="${k}" class="${d<0?'u':d>0?'o':''}"><b>${hStrokes(x)}</b></td>`;pt+=`<td data-h="${k}">${x.putts}</td>`;dr+=`<td data-h="${k}">${g&&g.d!=null?fmt(g.d).replace(/[a-z]+$/,''):'-'}</td>`});
   $('dCard').innerHTML=ks.length?head+'</tr>'+par+'</tr>'+sc+'</tr>'+pt+'</tr>'+dr+'</tr>':'';
+  $('mMatesL').innerHTML=matesHTML(r);
   $('mNote').value=r.note||'';$('mNoteS').textContent=r.noteAt?`저장됨 · ${new Date(r.noteAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'';
   $('mShots').disabled=!ks.length;
   $('dResume').textContent=r.id===S.activeId?'이어서 기록':'다시 열어 수정';
@@ -1601,7 +1630,7 @@ async function srvShare(force){
   const end=()=>{clearInterval(tk);box.remove()};box.querySelector('#srvX').onclick=()=>{ac.abort();end()};
   /* 그 라운드와, 홀컵 추정에 쓰는 같은 골프장 라운드 몇 개만 보냄 */
   const same=S.rounds.filter(x=>x.id!==r.id&&ckey(x.course)===ckey(r.course)).slice(0,4);
-  const st=Object.assign({},S,{rounds:[r,...same],activeId:null});
+  const st=Object.assign({},S,{rounds:[r,...same].map(x=>Object.assign({},x,{mates:undefined,note:undefined})),activeId:null}); /* 동반자 이름·소감은 보내지 않음 */
   try{
     const res=await fetch(REC_URL.replace(/\/$/,'')+'/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:st,round:r.id,hole:n}),signal:ac.signal});
     if(res.status===429)throw new Error('busy');if(!res.ok)throw new Error('http '+res.status);
