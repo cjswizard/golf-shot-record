@@ -7,6 +7,6 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   /* 브라우저 임시 저장(최대 10분)도 거치지 않고 서버에 바뀌었는지 꼭 물어봄 → 고친 내용이 바로 보이게 */
   const nav=e.request.mode==='navigate'||/\.(html|json|js)$/.test(u.pathname)||u.pathname.endsWith('/');
-  e.respondWith(fetch(nav?new Request(e.request,{cache:'no-cache'}):e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r})
+  e.respondWith(fetch(nav?e.request.url:e.request,nav?{cache:'no-cache',credentials:'same-origin'}:undefined).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r})
     .catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });
