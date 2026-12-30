@@ -69,7 +69,8 @@ public class MainActivity extends Activity {
                 left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
             }
             v.setPadding(left, top, right, bottom);
-            return insets;
+            // 여백은 여기서 한 번만: 웹 화면에는 넘기지 않아 웹앱이 같은 여백을 또 넣지 않게
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
         });
 
         WebSettings s = web.getSettings();
