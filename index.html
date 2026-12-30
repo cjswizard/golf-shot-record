@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-30.4">
+<meta name="app-version" content="2026-12-30.5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -162,6 +162,7 @@ s.addEventListener('pointerup',go);window.addEventListener('load',function(){set
 #v-round .ctl .penb{background:#fde8e3;color:var(--red)}#v-round .ctl .penb.has{background:var(--red);color:#fff}
 .pin em{font-style:normal;background:var(--red);color:#fff;border-radius:999px;padding:1px 6px;margin-left:4px;font-size:11px}
 .pent{color:var(--red);font-weight:700;margin-left:6px;font-size:13px}
+button.pent{background:#fdecea;border:0;border-radius:8px;padding:2px 7px;min-height:0;cursor:pointer}
 #v-round .ctl button{min-height:46px;font-size:14px;padding:0 4px}
 #v-round .score{display:flex;gap:4px;overflow-x:auto;margin-top:6px;padding-bottom:2px}
 #v-round .score span{flex:none;width:30px;text-align:center;font-size:12px;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px 0;line-height:1.2}
@@ -380,7 +381,6 @@ body.recm #v-detail .dmap>button,body.recm .mctl,body.recm #dBadge{display:none!
   <div class="body">
     <div class="card"><b>내 백에 든 클럽</b><p class="muted" style="margin:4px 0 10px">체크한 클럽이 라운드 화면에 순서대로 나옵니다.</p><div id="bag"></div>
       <div class="row"><input id="newClub" placeholder="직접 추가 (예: 52도)" style="flex:1"><button id="addClub">추가</button></div></div>
-    <div class="card"><b>OB 벌타 수</b><p class="muted" style="margin:4px 0">OB티(특설티)로 나가 치면 2벌타, 원래 자리에서 다시 치면(다시 친 샷도 기록) 1벌타로 두세요. 해저드는 1벌타예요.</p><div class="row"><select id="obPen"><option value="2">2벌타 (OB티 사용)</option><option value="1">1벌타 (다시 치기)</option></select></div></div>
     <div class="card"><b>거리 단위</b><div class="row"><select id="unit"><option value="m">미터 (m)</option><option value="yd">야드 (yd)</option></select></div></div>
     <div class="card"><b>지도 탭으로 위치 지정</b><p class="muted" style="margin:4px 0">GPS가 약하거나 집에서 연습할 때, 지도를 탭한 곳을 현재 위치로 씁니다.</p><div class="row"><label><input type="checkbox" id="tapMode" style="width:22px;height:22px;min-height:0"> 사용</label></div></div>
     <div class="card"><b>백업</b><div class="row"><button id="exp">백업 파일 저장</button><label class="muted"><input type="file" id="imp" accept=".json,application/json" style="display:none"><span style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e6ebe7;color:var(--ink);font-weight:600">백업 불러오기</span></label></div></div>
@@ -407,7 +407,17 @@ let S=load();
 /* 녹화 서버가 이 앱을 ?rec=라운드&h=홀 로 열면: 시작 화면 없이 그 홀만 깔끔하게 재생 */
 const RECQ=(()=>{const q=new URLSearchParams(location.search);return q.get('rec')?{id:q.get('rec'),h:+q.get('h')||1}:null})();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.rounds))return Object.assign({bag:DEF_BAG.slice(),unit:'m',custom:[],tapMode:false},s)}catch(e){}return{bag:DEF_BAG.slice(),unit:'m',custom:[],rounds:[],activeId:null,tapMode:false}}
-let LV=0;function save(){LV++;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했어요. 저장 공간을 확인하세요')}}
+/* OB 벌타 자동: OB 난 샷 자리와 다음 샷 자리가 GPS 오차 안이면 제자리에서 다시 친 것(1벌타), 넘으면 OB티·앞에서 친 것(2벌타).
+   다음 샷이 없으면 2벌타. 사용자가 직접 바꾼 것(auto 없음)과 예전 기록은 그대로 */
+function obAuto(h){
+  if(!h||!h.pens||!h.pens.some(p=>p.auto))return;
+  h.pens.forEach(p=>{if(p.t!=='OB'||!p.auto)return;const a=h.shots[p.shot],b=h.shots[p.shot+1];
+    if(a&&b){const thr=Math.max(8,(a.acc||5)+(b.acc||5)),d=hav(a,b);p.n=d<=thr?1:2;p.dec=1;
+      if(!p.told){p.told=1;setTimeout(()=>toast(`OB ${p.n}벌타로 계산했어요 (${p.n===1?'제자리에서 다시 쳤어요':'OB티·앞쪽에서 쳤어요'}) · 기록 보기에서 OB를 눌러 바꿀 수 있어요`),300)}}
+    else{p.n=2;p.dec=0}});
+  h.pen=h.pens.reduce((t,p)=>t+(p.n||1),0);
+}
+let LV=0;function save(){LV++;try{S.rounds.forEach(r=>Object.values(r.holes||{}).forEach(obAuto))}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했어요. 저장 공간을 확인하세요')}}
 const allClubs=()=>CLUBS.concat((S.custom||[]).map(c=>[c,c]));
 const cName=c=>(allClubs().find(x=>x[0]===c)||[c,c])[1];
 const cShort=c=>c==='PT'?'퍼터':c;
@@ -1263,9 +1273,9 @@ async function addPen(t){
   const last=h.shots[h.shots.length-1];
   const side=await choose(`${cName(last.club)} 샷이 ${PEN[t]}! 어느 쪽으로 갔나요?`,[{label:'◀ 좌측',value:'L',cls:'pri'},{label:'우측 ▶',value:'R',cls:'pri'}]);
   if(!side)return;
-  const n=t==='OB'?obPen():1;
-  (h.pens=h.pens||[]).push({t,side,n,shot:h.shots.length-1});h.pen=(h.pen||0)+n;h.log.push('X');
-  buzz();save();renderRound();toast(`${PEN[t]} (${SIDE[side]}측) · ${n}벌타 추가`);
+  const n=t==='OB'?2:1;
+  (h.pens=h.pens||[]).push(t==='OB'?{t,side,n,shot:h.shots.length-1,auto:1}:{t,side,n,shot:h.shots.length-1});h.pen=(h.pen||0)+n;h.log.push('X');
+  buzz();save();renderRound();toast(t==='OB'?`OB (${SIDE[side]}측) · 다음 샷을 치는 자리를 보고 1벌타·2벌타를 정해요`:`${PEN[t]} (${SIDE[side]}측) · 1벌타 추가`);
 }
 $('cOB').onclick=()=>addPen('OB');$('cHZ').onclick=()=>addPen('HZ');
 $('cPar').onclick=()=>{const r=active(),h=H(r,r.cur);const v=h.par||4;h.par=v===3?4:v===4?5:v===5&&knownPar(r,r.cur)===6?6:3;h.parU=1;save();renderRound();
@@ -1417,7 +1427,7 @@ function renderDetail(){
   const ix=ks.indexOf(dHole),dd=h?hStrokes(h)-(h.par||4):0;
   $('dBadge').innerHTML=h?`${esc(courseLbl(r,dHole))} ${inCourse(dHole)}번 홀 · Par ${h.par||4}<small>${hStrokes(h)}타 (${dd>0?'+':''}${dd}) · 퍼팅 ${h.putts}${h.pen?` · 벌타 ${h.pen}`:''}</small>`:'기록 없음';
   $('dPrev').disabled=ix<=0;$('dNext').disabled=ix<0||ix>=ks.length-1;
-  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${false&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
+  $('dShots').innerHTML=h?segs(h).map((g,i)=>`<div><span>${i+1}. <button type="button" class="cedit" data-i="${i}" aria-label="${esc(cName(g.s.club))} 클럽 바꾸기">${esc(cName(g.s.club))} ✎</button>${shotPens(h,i).map(p=>p.t==='OB'?`<button type="button" class="pent obt" data-i="${i}" aria-label="OB 벌타 바꾸기">OB ${p.n||2}벌타 ✎</button>`:`<span class="pent">${PEN[p.t]}</span>`).join('')}</span><b>${false&&g.to&&rise(g.s,g.to)!=null?`<span class="muted" style="font-weight:600;margin-right:8px">${fmtRise(rise(g.s,g.to))}</span>`:''}${fmt(g.d)}</b></div>`).join('')+Array.from({length:h.putts},(_,j)=>`<div><span>${h.shots.length+j+1}. 퍼터${j===0?' (첫 퍼팅)':''}</span><b>${j+1}/${h.putts}</b></div>`).join('')+`<div><span>퍼팅 합계</span><b>${h.putts}</b></div>${h.pen?`<div><span>벌타</span><b>${h.pen}</b></div>`:''}`:'';
   if($('v-detail').classList.contains('on'))drawDetail(true,'all');
 }
 /* ---------- 홀 결과 연출: 파·보기 글자, 버디 나비, 이글 독수리, 알바트로스, 홀인원 축포 ---------- */
@@ -1496,6 +1506,10 @@ function drawDetail(fit,anim){
 $('dHoles').onclick=e=>{const b=e.target.closest('button');if(b){cupPick=false;if(+b.dataset.h!==dHole)dMove=true;dHole=+b.dataset.h;renderDetail()}};
 function dStep(d){cupPick=false;const r=S.rounds.find(x=>x.id===dId);if(!r)return;const ks=Object.keys(r.holes).map(Number).filter(k=>played(r.holes[k])).sort((a,b)=>a-b),i=ks.indexOf(dHole)+d;if(i>=0&&i<ks.length){dHole=ks[i];dMove=true;renderDetail()}}
 $('dShots').onclick=async e=>{
+  const ob=e.target.closest('.obt');
+  if(ob){const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole],i=+ob.dataset.i,p=h&&(h.pens||[]).find(q=>q.t==='OB'&&q.shot===i);if(!p)return;
+    const v=await choose(`${i+1}번째 샷 OB 벌타`,[{label:'1벌타 · 제자리에서 다시 침',value:1,cls:p.n===1?'pri':''},{label:'2벌타 · OB티·앞쪽에서 침',value:2,cls:(p.n||2)===2?'pri':''}]);
+    if(!v)return;p.n=+v;delete p.auto;h.pen=h.pens.reduce((t,q)=>t+(q.n||1),0);save();renderDetail();toast(`OB ${p.n}벌타로 바꿨어요`);return}
   const b=e.target.closest('.cedit');if(!b)return;
   const r=S.rounds.find(x=>x.id===dId),h=r&&r.holes[dHole],s=h&&h.shots[+b.dataset.i];if(!s)return;
   const ids=Array.from(new Set(S.bag.concat((S.custom||[])).filter(c=>c!=='PT').concat(s.club)));
@@ -1689,7 +1703,7 @@ function renderStats(){
 /* ---------- 설정 ---------- */
 function renderSet(){
   $('bag').innerHTML=allClubs().map(([c,n])=>`<label><input type="checkbox" data-c="${esc(c)}" ${S.bag.includes(c)?'checked':''}><span><b>${esc(c)}</b> <span class="muted">${esc(n===c?'':n)}</span></span></label>`).join('');
-  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;$('obPen').value=String(obPen());
+  $('unit').value=S.unit;$('tapMode').checked=!!S.tapMode;
 }
 $('bag').onchange=e=>{const c=e.target.dataset.c;if(!c)return;const order=allClubs().map(x=>x[0]);
   S.bag=e.target.checked?S.bag.concat(c):S.bag.filter(x=>x!==c);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));save()};
@@ -1697,7 +1711,7 @@ $('bag').onchange=e=>{const c=e.target.dataset.c;if(!c)return;const order=allClu
 $('addClub').onclick=()=>{const v=$('newClub').value.trim().slice(0,8);if(!v)return;if(allClubs().some(c=>c[0]===v))return toast('이미 있는 클럽이에요');
   S.custom=(S.custom||[]).concat(v);S.bag.push(v);const order=allClubs().map(x=>x[0]);S.bag.sort((a,b)=>order.indexOf(a)-order.indexOf(b));$('newClub').value='';save();renderSet()};
 $('unit').onchange=e=>{S.unit=e.target.value;save()};
-$('obPen').onchange=e=>{S.obPen=+e.target.value;save();toast(`OB는 ${S.obPen}벌타로 기록해요`)};
+
 $('tapMode').onchange=e=>{S.tapMode=e.target.checked;if(!S.tapMode)manual=null;save();toast(S.tapMode?'지도를 탭해 위치를 지정하세요':'GPS 위치를 사용합니다')};
 $('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});if(APP)return appSave(b,'application/json','golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.rounds))throw 0;
