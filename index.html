@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <title>골프차곡</title>
-<meta name="app-version" content="2026-12-28.9">
+<meta name="app-version" content="2026-12-30.1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--g:#0f3d2e;--g2:#1d6b4f;--y:#ffd23f;--bg:#f4f6f3;--ink:#13201a;--mut:#5d6b63;--line:#dde3de;--red:#d9452b;--blue:#2a6fdb}
@@ -1002,8 +1002,18 @@ function initKakao(){
   document.head.append(s);
 }
 
+/* ---------- 안드로이드 앱 안에서 열렸을 때: 공유·저장은 앱 기능으로 ---------- */
+const APP=!!window.GCApp;
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function appShare(blob,mime,name,text){window.GCApp.share(await b64(blob),mime,name,text||'')}
+async function appSave(blob,mime,name){window.GCApp.save(await b64(blob),mime,name)}
+/* 앱의 뒤로 가기: 첫 화면이 아니면 한 단계 돌아가고 true */
+window.appBack=()=>{const m=document.querySelector('.shm');if(m){const x=m.querySelector('#vX,#shX,#rcX,#srvX');if(x)x.click();else m.remove();return true}
+  if(document.body.classList.contains('recm')){document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));return true}
+  const v=document.querySelector('.view.on'),id=v&&v.id;if(!id||id==='v-home')return false;
+  const b=v.querySelector('.top .back,#rBack,#dBack,#mBack');if(b){b.click();return true}show('home');return true};
 /* ---------- 주소창 없이 쓰기 ---------- */
-const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const STANDALONE=APP||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if($('v-home').classList.contains('on'))renderHome()});
 addEventListener('appinstalled',()=>{instEv=null;toast('설치됐어요. 홈 화면의 골프차곡 아이콘으로 여세요');renderHome()});
@@ -1544,10 +1554,10 @@ async function shareSheet(pre){
     if(!v){box.innerHTML=`<p style="font-size:20px">📤 공유하기</p><p style="font-weight:500;line-height:1.6;max-width:340px">녹화한 영상은 폰 <b>사진첩</b>에 저장돼 있어요.<br>앱이 사진첩을 직접 열어 볼 수는 없어서, 처음 한 번만 그 영상을 골라 주세요.${recTxt?`<br><b style="color:var(--y)">${recTxt}</b>에 녹화한 영상이에요. 사진첩 맨 앞쪽(최근 항목)에 있어요.`:''}<br><small>골라 둔 영상은 이 폰의 앱 안에 보관돼서 다음부터는 바로 공유할 수 있어요.</small></p><div class="bt"><button class="pri" id="vP">영상 고르기</button><button id="vR">다시 녹화</button><button id="vX">닫기</button></div>`;
       box.querySelector('#vP').onclick=pick;box.querySelector('#vR').onclick=again;box.querySelector('#vX').onclick=close;return}
     url=URL.createObjectURL(v.blob);const ty=v.type||v.blob.type||'video/mp4',ext=(v.name||'').split('.').pop()||(ty.includes('webm')?'webm':'mp4');
-    const file=new File([v.blob],`골프차곡 ${r.course} ${inCourse(n)}번홀.${ext}`.replace(/[\\/:*?"<>|]/g,''),{type:ty}),can=navigator.canShare&&navigator.canShare({files:[file]});
+    const file=new File([v.blob],`골프차곡 ${r.course} ${inCourse(n)}번홀.${ext}`.replace(/[\\/:*?"<>|]/g,''),{type:ty}),can=APP||navigator.canShare&&navigator.canShare({files:[file]});
     box.innerHTML=`<div class="stage" style="background:#000"><video src="${url}" controls playsinline muted autoplay loop style="object-fit:contain"></video></div><p>${esc(ttl)} · ${esc(R.t)}</p><div class="bt">${can?'<button class="pri" id="vS">공유하기</button>':''}${REC_URL?'<button id="vD">저장하기</button><button id="vM">다시 만들기</button>':'<button id="vP">다른 영상 고르기</button><button id="vR">다시 녹화</button>'}<button id="vX">닫기</button></div>`;
-    if(can)box.querySelector('#vS').onclick=async()=>{try{await navigator.share({files:[file],title:'골프차곡',text:`${ttl} ${R.t}!`})}catch(e){if(e&&e.name!=='AbortError')toast('공유하지 못했어요. 사진첩에서 바로 올려 주세요')}};
-    if(REC_URL){box.querySelector('#vM').onclick=()=>{close();srvShare(true)};box.querySelector('#vD').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()}}
+    if(can)box.querySelector('#vS').onclick=async()=>{if(APP)return appShare(v.blob,ty,file.name,`${ttl} ${R.t}!`);try{await navigator.share({files:[file],title:'골프차곡',text:`${ttl} ${R.t}!`})}catch(e){if(e&&e.name!=='AbortError')toast('공유하지 못했어요. 사진첩에서 바로 올려 주세요')}};
+    if(REC_URL){box.querySelector('#vM').onclick=()=>{close();srvShare(true)};box.querySelector('#vD').onclick=()=>{if(APP)return appSave(v.blob,ty,file.name);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()}}
     else{box.querySelector('#vP').onclick=pick;box.querySelector('#vR').onclick=again}
     box.querySelector('#vX').onclick=close;
   };
@@ -1683,7 +1693,7 @@ $('addClub').onclick=()=>{const v=$('newClub').value.trim().slice(0,8);if(!v)ret
 $('unit').onchange=e=>{S.unit=e.target.value;save()};
 $('obPen').onchange=e=>{S.obPen=+e.target.value;save();toast(`OB는 ${S.obPen}벌타로 기록해요`)};
 $('tapMode').onchange=e=>{S.tapMode=e.target.checked;if(!S.tapMode)manual=null;save();toast(S.tapMode?'지도를 탭해 위치를 지정하세요':'GPS 위치를 사용합니다')};
-$('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('exp').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});if(APP)return appSave(b,'application/json','golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='golfchagok-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.rounds))throw 0;
   const have=new Set(S.rounds.map(r=>r.id));const add=d.rounds.filter(r=>!have.has(r.id));S.rounds=S.rounds.concat(add).sort((a,b)=>b.date-a.date);
   S.custom=Array.from(new Set((S.custom||[]).concat(d.custom||[])));save();toast(`${add.length}개 라운드를 불러왔어요`)}catch(err){toast('백업 파일을 읽지 못했어요')}e.target.value=''};
