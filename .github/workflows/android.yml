@@ -1,0 +1,29 @@
+name: android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: APK 만들기
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle --no-daemon assembleDebug
+      - name: 내려받기 주소에 올리기
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk golfchagok.apk
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --title "골프차곡 안드로이드 시험판" --notes "폰에서 golfchagok.apk 를 내려받아 설치하세요." --prerelease
+          gh release upload android-test golfchagok.apk --clobber
